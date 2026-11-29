@@ -3,18 +3,19 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}JK Stream · Jobs and exams{% endblock %}</title>
+  <link rel="preload" href="{{ url_for('static',filename='fonts/dm-sans-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header><div class="wrap mast">
-  <a class="brand" href="/"><b>JK</b> Stream</a>
+<header class="site-header"><div class="wrap mast">
+  <a class="brand" href="/" aria-label="JK Stream home"><b>jk</b>Stream</a>
   <nav aria-label="Main navigation">
-    {% for path,name in [('/','Explore'),('/job-posting','Job board'),('/exam','Mock tests'),('/resume','Resume'),('/chatmodel','Assistant')] %}
-      <a href="{{ path }}" {% if request.path == path %}aria-current="page"{% endif %}>{{ name }}</a>
+    {% for path,name,sections in [('/','Explore',['index']),('/job-posting','Job board',['index5','index6']),('/exam','Mock tests',['indexexam','test','submit']),('/resume','Resume',['handle_resume']),('/chatmodel','Assistant',['chatmodelshow'])] %}
+      <a href="{{ path }}" {% if request.endpoint in sections %}aria-current="page"{% endif %}>{{ name }}</a>
     {% endfor %}
   </nav>
-  {% if session.username %}<a class="account" href="/logout">Sign out</a>{% else %}<a class="account" href="/login">Sign in</a>{% endif %}
+  {% if session.username %}<a class="account" href="/logout">Sign out</a>{% else %}<a class="account" href="/login">Sign in <span aria-hidden="true">↗</span></a>{% endif %}
 </div></header>
 <main class="wrap" id="main">{% block content %}{% endblock %}</main>
 <footer><div class="wrap"><strong>JK Stream</strong><span>Jobs and exams in Jammu &amp; Kashmir</span></div></footer>

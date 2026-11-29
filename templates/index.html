@@ -1,11 +1,15 @@
 {% extends 'base.html' %}
 {% block content %}
-<section class="hero"><div><h1>Jobs in Jammu &amp; Kashmir</h1><p>Browse recruitment notices, find openings by district and prepare for your next exam.</p><a href="#updates">Browse updates ↓</a></div>
-<aside aria-label="Career tools"><a href="/job-posting">Community job board <span>↗</span></a><a href="/exam">Practice a mock test <span>↗</span></a><a href="/resume">Match your resume to jobs <span>↗</span></a></aside></section>
-<section id="updates" class="panel"><h2>Latest updates</h2>
-<label>Choose a feed<select id="feed">
+<section class="hero"><div><h1>Jobs in Jammu<br>&amp; Kashmir<span>.</span></h1><p>Recruitment notices, district openings and exam preparation in one place.</p><a class="hero-action" href="#updates">Explore openings <span aria-hidden="true">↓</span></a></div>
+<aside aria-label="Career tools"><h2>Career tools</h2>{% for route,title,desc in [('/job-posting','Community job board','Browse roles from employers'),('/exam','Mock tests','Practice for your next exam'),('/resume','Resume matching','Find roles that fit your skills')] %}<a href="{{ route }}"><span>{{ title }}<small>{{ desc }}</small></span><i aria-hidden="true">↗</i></a>{% endfor %}</aside></section>
+<section id="updates" class="panel"><div class="feed-heading"><h2>Latest updates</h2>
+<label><span class="sr-only">Choose a feed</span><select id="feed">
 {% for value,label in [('news2','Recruitment'),('news','Headlines'),('news3','Government openings'),('news4','Notifications'),('news5','J&K job updates'),('gknews','Exam and career news')] %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-</select></label><div id="feed-results" aria-live="polite"></div></section>
+</select></label></div>
+{% set saved = snapshots.get('news2') %}
+<p id="feed-status" class="muted" role="status">{% if saved %}Saved {{ saved.updated[:10] }} · Checking for updates…{% endif %}</p>
+<div id="feed-results">{% if saved %}<ul class="list">{% for row in saved["items"] %}<li><a href="{{ row.read_more_url if (row.read_more_url or '').startswith(('https://','http://')) else 'https://jkalerts.com/category/jammu-kashmir-jobs/' }}">{{ row.title }}</a>{% if row.date %}<p>{{ row.date }}</p>{% endif %}</li>{% endfor %}</ul>{% endif %}</div>
+<script id="feed-snapshots" type="application/json">{{ snapshots|tojson }}</script></section>
 <section class="grid"><div class="panel"><h2>District openings</h2><form id="district-form" class="stack"><label>District<select name="district">{% for d in districts %}<option>{{ d }}</option>{% endfor %}</select></label><button>Find openings</button></form><div id="district-results" aria-live="polite"></div></div>
 <div class="panel"><h2>Global job search</h2><form id="search-form" class="stack"><label>Job title or keyword<input name="query" type="search" placeholder="e.g. Software engineer" required></label><button>Search Google Careers</button></form><div id="search-results" aria-live="polite"></div><a href="/linkedin">Search LinkedIn Jobs ↗</a></div></section>
 <script defer src="{{ url_for('static',filename='feeds.js') }}"></script>
