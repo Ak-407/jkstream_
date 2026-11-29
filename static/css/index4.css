@@ -1,0 +1,200 @@
+body {
+    background: radial-gradient(circle at top left, #e0f2fe 0%, #f9fafb 40%, #e5f9f0 100%);
+    font-family: 'Exo 2', sans-serif;
+    min-height:100vh;display:flex;flex-direction:column
+}
+
+/* NAVBAR (identical to homepage) */
+.jk-navbar-wrapper {
+    position: sticky;
+    top: 0;
+    z-index: 1050;
+    backdrop-filter: blur(16px);
+    background: linear-gradient(120deg, rgba(16,185,129,0.08), rgba(56,189,248,0.08));
+    border-bottom: 1px solid rgba(148,163,184,0.35);
+}
+.headernav {
+    max-width: 1220px;
+    margin: auto;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.logonav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: uppercase;
+}
+.logonav img { height: 46px; border-radius: 14px; }
+.navbarnav { display: flex; gap: 12px; }
+.navbarnav a {
+    color: #0f172a;
+    text-decoration: none;
+    padding: 6px 10px;
+    border-radius: 999px;
+}
+.navbarnav a:hover { background: rgba(34,197,94,0.09); }
+.btn-pill { border-radius: 999px; font-size: 0.85rem; padding: 6px 14px; }
+.btn-login { border: 1px solid rgba(148,163,184,0.7); background: rgba(255,255,255,0.4); }
+.btn-register { background: linear-gradient(130deg, #22c55e, #0ea5e9); color: white; border: none; }
+.mobile-menu-btn { display: none; }
+
+@media(max-width: 992px) {
+    .navbarnav { display: none; }
+    .mobile-menu-btn { display: inline-flex; }
+}
+
+/* FULL SCREEN OVERLAY MENU */
+.overlay {
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.85);
+    backdrop-filter: blur(6px);
+    z-index:2000;
+    color:white;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+}
+.overlay a {
+    font-size: 1.7rem;
+    color: white;
+    text-decoration: none;
+    margin-bottom: 20px;
+}
+
+/* NEWS CARD */
+.news-wrapper {
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 15px;
+}
+.news-card {
+    background: #ffffff;
+    border-radius: 26px;
+    padding: 30px;
+    border: 1px solid rgba(148,163,184,0.25);
+    box-shadow: 0 15px 35px rgba(15,23,42,0.12);
+}
+.news-card h1 {
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+.news-desc {
+    margin-top: 10px;
+    color: #374151;
+    font-size: 1rem;
+    white-space: pre-wrap;
+}
+.source-box {
+    margin-top: 20px;
+    background: #f0fdf4;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid #bbf7d0;
+}
+.source-box a { color: #059669; text-decoration: none; }
+.tag-link {
+    display: inline-block;
+    margin-top: 18px;
+    background: #e0f2fe;
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 1px solid #bae6fd;
+    color: #0284c7;
+    font-weight: 600;
+    text-decoration: none;
+}
+.tag-link:hover { background: #bae6fd; }
+.back-btn {
+    display: inline-block;
+    margin-top: 20px;
+    color: #059669;
+    font-weight: 600;
+}
+
+/* FOOTER */
+.jk-footer {
+    margin-top:auto !important;
+    border-top: 1px solid rgba(148,163,184,0.5);
+    background: radial-gradient(circle at top, #022c22, #020617);
+    color: #e5e7eb;
+    padding: 30px 0 20px;
+}
+.footer-logo { font-weight: 800; font-size: 1rem; }
+.footer-logo span { color: #6ee7b7; }
+.jk-footer a { color: #9ca3af; }
+.jk-footer a:hover { color: #fff; }
+
+/* Footer */
+.jk-footer {
+    border-top: 1px solid rgba(148, 163, 184, 0.5);
+    background: radial-gradient(circle at top, #022c22, #020617);
+    color: #e5e7eb;
+    padding: 26px 0 18px;
+}
+
+.jk-footer a {
+    color: #9ca3af;
+    font-size: 0.85rem;
+}
+
+.jk-footer a:hover {
+    color: #f9fafb;
+}
+
+.jk-footer .footer-title {
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    font-size: 0.68rem;
+    color: #6b7280;
+    margin-bottom: 10px;
+}
+
+.footer-logo {
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+}
+
+.footer-logo span {
+    color: #6ee7b7;
+}
+
+.footer-social a {
+    display: inline-flex;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.9);
+    margin-right: 6px;
+}
+
+.footer-social a i {
+    font-size: 0.9rem;
+}
+
+@media (max-width: 767px) {
+    .hero-shell {
+        padding: 14px;
+    }
+    .hero-main-card {
+        margin-bottom: 12px;
+    }
+    .ticker-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .tabContainer {
+        padding-inline: 10px;
+    }
+}

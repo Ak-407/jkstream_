@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mock Test App</title>
+    <!-- css  -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/selectexam.css') }}">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;500;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap + Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+
+</head>
+<body>
+
+        
+        
+
+<!-- NAVBAR -->
+<div class="jk-navbar-wrapper">
+    <div class="headernav">
+        <a class="logonav" href="/">
+            <img src="{{ url_for('static', filename='m.png') }}" alt="JK Stream">
+            <span>JK STREAM<span class="dot"></span></span>
+        </a>
+
+        <!-- MAIN NAV -->
+        <nav class="navbarnav">
+            <a href="/">Home</a>
+            <a href="/exam" class="active">Mock Test <span>Practice</span></a>
+            <a href="/resume" >Resume <span>Tools</span></a>
+            <a href="/chatmodel">Ask Me 🤖</a>
+            <a href="/job-posting">Post a Job 💼</a>
+        </nav>
+
+        <!-- AUTH / LOGIN AREA -->
+        <div class="auth-area">
+            {% if session.username %}
+                <span class="welcome-chip">
+                    <i class="fa-regular fa-user me-1"></i>
+                    {{ session.username.split('@')[0] }}
+                </span>
+                <button class="btn btn-sm btn-outline-danger btn-pill"
+                        onclick="window.location.href='/logout'">
+                    Logout
+                </button>
+            {% else %}
+                <button class="btn btn-sm btn-login btn-pill"
+                        onclick="window.location.href='/login'">
+                    Login
+                </button>
+                <button class="btn btn-sm btn-register btn-pill"
+                        onclick="window.location.href='/register'">
+                    Register
+                </button>
+            {% endif %}
+
+            <button class="mobile-menu-btn btn btn-sm btn-dark btn-pill ms-2" id="menuBtn">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- OVERLAY MENU -->
+<div class="overlay" id="overlay">
+    <div class="overlay-content text-center">
+        <a href="/">Home <span>Top</span></a>
+        <a href="/exam">Mock Test <span>Practice</span></a>
+        <a href="/resume">Resume <span>Tools</span></a>
+        <a href="/chatmodel">Ask Me 🤖 <span>AI Help</span></a>
+        <a href="/job-posting">Post a Job <span>Hire</span></a>
+        <button class="close-btn" onclick="closeOverlay()">Close</button>
+    </div>
+</div>
+
+
+
+<script>
+document.getElementById("menuBtn").onclick = () => {
+    document.getElementById("overlay").style.display = "flex";
+};
+function closeOverlay() {
+    document.getElementById("overlay").style.display = "none";
+}
+</script>
+
+    <h1 class="title">Welcome to Mock Test</h1>
+    <ol class="articles">
+        <li class="articles__article" style="--animation-order:1">
+            <a class="articles__link" href="{{ url_for('test', test_type='Web Development') }}">
+                <div class="articles__content articles__content--lhs">
+                    <h2 class="articles__title">Web Development Mock Test</h2>
+                    <div class="articles__footer">
+                        <p>Web Development</p>
+                        <time>January 2024</time>
+                    </div>
+                </div>
+                <div class="articles__content articles__content--rhs" aria-hidden="true">
+                    <h2 class="articles__title">Web Development Mock Test</h2>
+                    <div class="articles__footer">
+                        <p>Web Development</p>
+                        <time>January 2024</time>
+                    </div>
+                </div>
+            </a>
+        </li>
+
+        <li class="articles__article" style="--animation-order:2">
+            <a class="articles__link" href="{{ url_for('test', test_type='Machine Learning') }}">
+                <div class="articles__content articles__content--lhs">
+                    <h2 class="articles__title">Machine Learning Mock Test</h2>
+                    <div class="articles__footer">
+                        <p>Machine Learning</p>
+                        <time>January 2024</time>
+                    </div>
+                </div>
+                <div class="articles__content articles__content--rhs" aria-hidden="true">
+                    <h2 class="articles__title">Machine Learning Mock Test</h2>
+                    <div class="articles__footer">
+                        <p>Machine Learning</p>
+                        <time>January 2024</time>
+                    </div>
+                </div>
+            </a>
+        </li>
+
+        <li class="articles__article" style="--animation-order:3">
+            <a class="articles__link" href="{{ url_for('test', test_type='JKSSB') }}">
+                <div class="articles__content articles__content--lhs">
+                    <h2 class="articles__title">JKSSB Questions</h2>
+                    <div class="articles__footer">
+                        <p>Jammu and Kashmir Services Selection Board</p>
+                        <time>January 2024</time>
+                    </div>
+                </div>
+                <div class="articles__content articles__content--rhs" aria-hidden="true">
+                    <h2 class="articles__title">JKSSB Questions</h2>
+                    <div class="articles__footer">
+                        <p>JKSSB</p>
+                        <time>January 2024</time>
+                    </div>
+                </div>
+            </a>
+        </li>
+
+        <li class="articles__article" style="--animation-order:4">
+            <a class="articles__link" href="{{ url_for('test', test_type='MBBS') }}">
+                <div class="articles__content articles__content--lhs">
+                    <h2 class="articles__title">MBBS Questions</h2>
+                    <div class="articles__footer">
+                        <p>MBBS</p>
+                        <time>February 2024</time>
+                    </div>
+                </div>
+                <div class="articles__content articles__content--rhs" aria-hidden="true">
+                    <h2 class="articles__title">MBBS Questions</h2>
+                    <div class="articles__footer">
+                        <p>MBBS</p>
+                        <time>February 2024</time>
+                    </div>
+                </div>
+            </a>
+        </li>
+
+        <li class="articles__article" style="--animation-order:5">
+            <a class="articles__link" href="{{ url_for('test', test_type='JKPSI') }}">
+                <div class="articles__content articles__content--lhs">
+                    <h2 class="articles__title">JKPSI Questions</h2>
+                    <div class="articles__footer">
+                        <p>JKPSI</p>
+                        <time>February 2024</time>
+                    </div>
+                </div>
+                <div class="articles__content articles__content--rhs" aria-hidden="true">
+                    <h2 class="articles__title">JKPSI Questions</h2>
+                    <div class="articles__footer">
+                        <p>JKPSI</p>
+                        <time>February 2024</time>
+                    </div>
+                </div>
+            </a>
+        </li>
+
+        <li class="articles__article" style="--animation-order:6">
+            <a class="articles__link" href="{{ url_for('test', test_type='CUSR (Central University of Srinagar)') }}">
+                <div class="articles__content articles__content--lhs">
+                    <h2 class="articles__title">CUSR (Central University of Srinagar) Entrance Exam</h2>
+                    <div class="articles__footer">
+                        <p>CUSR</p>
+                        <time>March 2024</time>
+                    </div>
+                </div>
+                <div class="articles__content articles__content--rhs" aria-hidden="true">
+                    <h2 class="articles__title">CUSR (Central University of Srinagar) Entrance Exam</h2>
+                    <div class="articles__footer">
+                        <p>CUSR</p>
+                        <time>March 2024</time>
+                    </div>
+                </div>
+            </a>
+        </li>
+
+        <li class="articles__article" style="--animation-order:7">
+            <a class="articles__link" href="{{ url_for('test', test_type='JK Fire & Emergency Service') }}">
+                <div class="articles__content articles__content--lhs">
+                    <h2 class="articles__title">JK Fire & Emergency Service Questions</h2>
+                    <div class="articles__footer">
+                        <p>JK Fire & Emergency</p>
+                        <time>March 2024</time>
+                    </div>
+                </div>
+                <div class="articles__content articles__content--rhs" aria-hidden="true">
+                    <h2 class="articles__title">JK Fire & Emergency Service Questions</h2>
+                    <div class="articles__footer">
+                        <p>JK Fire & Emergency</p>
+                        <time>March 2024</time>
+                    </div>
+                </div>
+            </a>
+        </li>
+
+        <li class="articles__article" style="--animation-order:8">
+            <a class="articles__link" href="{{ url_for('test', test_type='JEE') }}">
+                <div class="articles__content articles__content--lhs">
+                    <h2 class="articles__title">JEE Questions</h2>
+                    <div class="articles__footer">
+                        <p>JEE</p>
+                        <time>April 2024</time>
+                    </div>
+                </div>
+                <div class="articles__content articles__content--rhs" aria-hidden="true">
+                    <h2 class="articles__title">JEE Questions</h2>
+                    <div class="articles__footer">
+                        <p>JEE</p>
+                        <time>April 2024</time>
+                    </div>
+                </div>
+            </a>
+        </li>
+
+        <li class="articles__article" style="--animation-order:9">
+            <a class="articles__link" href="{{ url_for('test', test_type='JKSSB Sub Inspector') }}">
+                <div class="articles__content articles__content--lhs">
+                    <h2 class="articles__title">JKSSB Sub Inspector Questions</h2>
+                    <div class="articles__footer">
+                        <p>JKSSB Sub Inspector</p>
+                        <time>April 2024</time>
+                    </div>
+                </div>
+                <div class="articles__content articles__content--rhs" aria-hidden="true">
+                    <h2 class="articles__title">JKSSB Sub Inspector Questions</h2>
+                    <div class="articles__footer">
+                        <p>JKSSB Sub Inspector</p>
+                        <time>April 2024</time>
+                    </div>
+                </div>
+            </a>
+        </li>
+
+        <li class="articles__article" style="--animation-order:10">
+            <a class="articles__link" href="{{ url_for('test', test_type='JKPSC Assistant Registrar') }}">
+                <div class="articles__content articles__content--lhs">
+                    <h2 class="articles__title">JKPSC Assistant Registrar Questions</h2>
+                    <div class="articles__footer">
+                        <p>JKPSC Assistant Registrar</p>
+                        <time>May 2024</time>
+                    </div>
+                </div>
+                <div class="articles__content articles__content--rhs" aria-hidden="true">
+                    <h2 class="articles__title">JKPSC Assistant Registrar Questions</h2>
+                    <div class="articles__footer">
+                        <p>JKPSC Assistant Registrar</p>
+                        <time>May 2024</time>
+                    </div>
+                </div>
+            </a>
+        </li>
+
+        <li class="articles__article" style="--animation-order:10">
+            <a class="articles__link" href="{{ url_for('test', test_type='JKPSC Junior Assistant') }}">
+                <div class="articles__content articles__content--lhs">
+                    <h2 class="articles__title">JKPSC Junior Assistant</h2>
+                    <div class="articles__footer">
+                        <p>JKPSC Junior Assistant</p>
+                        <time>May 2024</time>
+                    </div>
+                </div>
+                <div class="articles__content articles__content--rhs" aria-hidden="true">
+                    <h2 class="articles__title">JKPSC Junior Assistant Questions</h2>
+                    <div class="articles__footer">
+                        <p>JKPSC Junior Assistant</p>
+                        <time>May 2024</time>
+                    </div>
+                </div>
+            </a>
+        </li>
+
+        <li class="articles__article" style="--animation-order:10">
+            <a class="articles__link" href="{{ url_for('test', test_type='Gate') }}">
+                <div class="articles__content articles__content--lhs">
+                    <h2 class="articles__title">GATE (Graduate Aptitude Test in Engineering)</h2>
+                    <div class="articles__footer">
+                        <p>GATE (Graduate Aptitude Test in Engineering)</p>
+                        <time>May 2024</time>
+                    </div>
+                </div>
+                <div class="articles__content articles__content--rhs" aria-hidden="true">
+                    <h2 class="articles__title">GATE (Graduate Aptitude Test in Engineering) Exam</h2>
+                    <div class="articles__footer">
+                        <p>Graduate Aptitude Test in Engineering</p>
+                        <time>May 2024</time>
+                    </div>
+                </div>
+            </a>
+        </li>
+    </ol>
+
+<!-- ============================
+     FOOTER
+=============================== -->
+<footer class="jk-footer mt-4">
+    <div class="container">
+        <div class="row gy-3 align-items-start">
+            <div class="col-md-4">
+                <div class="footer-logo mb-2">
+                    JK <span>STREAM</span>
+                </div>
+                <p style="font-size:0.82rem; max-width:280px;">
+                    Your trusted digital destination for curated jobs, exams, and news from J&amp;K and across the globe.
+                </p>
+                <div class="footer-social mt-2">
+                    <a href="#"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a href="#"><i class="fa-brands fa-x-twitter"></i></a>
+                    <a href="#"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="#"><i class="fa-brands fa-youtube"></i></a>
+                    <a href="#"><i class="fa-brands fa-linkedin-in"></i></a>
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="footer-title">Quick Links</div>
+                <ul class="list-unstyled mb-0">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/exam">Mock Test</a></li>
+                    <li><a href="/resume">Resume Tools</a></li>
+                    <li><a href="/job-posting">Post a Job</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="footer-title">Company</div>
+                <ul class="list-unstyled mb-0">
+                    <li><a href="#">About</a></li>
+                    <li><a href="#">Advertise</a></li>
+                    <li><a href="#">Careers</a></li>
+                    <li><a href="/chatmodel">Contact via AI</a></li>
+                </ul>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <div class="footer-title">Legal</div>
+                <ul class="list-unstyled mb-2">
+                    <li><a href="#">Terms &amp; Conditions</a></li>
+                    <li><a href="#">Privacy Policy</a></li>
+                </ul>
+                <small style="font-size:0.76rem; color:#6b7280;">
+                    © {{ 2025 }} JK Stream. All Rights Reserved.
+                </small>
+            </div>
+        </div>
+    </div>
+</footer>
+</body>
+</body>
+</html>
+
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   

@@ -1,0 +1,4 @@
+x/
+__pycache__/
+.env
+node_modules/

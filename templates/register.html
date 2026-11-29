@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Register — JK Stream{% endblock %}
+{% block content %}
+
+    <!-- css  -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/register.css') }}">
+
+
+
+<div class="auth-wrapper">
+
+    <div class="auth-card">
+
+        <!-- HEADER -->
+        <div class="auth-header">
+            <h2>Create Account</h2>
+            <p class="mb-0">Join JK Stream for jobs & news updates</p>
+        </div>
+
+        <!-- BODY -->
+        <div class="auth-body">
+
+            <form method="post" action="{{ url_for('register') }}">
+
+                <div class="mb-3">
+                    <label class="form-label">Username</label>
+                    <input type="text" name="username" class="form-control" placeholder="Enter username" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" name="email" class="form-control" placeholder="example@mail.com" required>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Password</label>
+                    <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+                </div>
+
+                <button type="submit" class="btn-register mb-2">
+                    Register Now
+                </button>
+            </form>
+
+            <!-- Divider -->
+            <div class="divider">
+                <span>OR CONTINUE WITH</span>
+            </div>
+
+            <!-- Google -->
+            <a href="{{ url_for('google_login') }}" class="btn google-btn mb-2">
+                <i class="fab fa-google me-2"></i> Sign Up with Google
+            </a>
+
+        </div>
+    </div>
+</div>
+
+<!-- Font Awesome Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+
+{% endblock %}
