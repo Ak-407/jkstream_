@@ -317,7 +317,7 @@ function closeOverlay() {
         elements.fileStatus.textContent = 'Upload successful!';
         
         // Format the summary message with proper line breaks
-        const formattedSummary = `Processed ${file.name}:\n\n${data.summary}`;
+        const formattedSummary = `Processed ${file.name}:\n\n${data.summary || data.text}`;
         showMessage(formattedSummary);
     } catch (error) {
         console.error('Upload error:', error);

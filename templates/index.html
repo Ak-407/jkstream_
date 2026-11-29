@@ -248,7 +248,7 @@ if (!response.ok) {
 }
 
 displayMessage(
-    `Processed ${data.filename}:\n\n${data.summary}`,
+    `Processed ${data.filename}:\n\n${data.summary || data.text}`,
     "bot"
 );
 
@@ -338,7 +338,7 @@ const response = await fetch("/ocr", {
 const data = await response.json();
 if (!response.ok) throw new Error(data.error || "Upload failed");
 
-displayMessage(`Processed ${file.name}:\n\n${data.summary}`, "bot");
+displayMessage(`Processed ${file.name}:\n\n${data.summary || data.text}`, "bot");
 } catch (error) {
 console.error("Upload error:", error);
 displayMessage("File processing failed: " + error.message, "error");

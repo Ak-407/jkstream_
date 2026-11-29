@@ -104,13 +104,16 @@ function closeOverlay() {
         <button type="submit" class="upload-btn">Analyze Resume</button>
     </form>
 
-    {% if category %}
+    {% if resume_text %}
     <hr>
 
+    {% if category %}
     <h4 class="text-center fw-bold">Prediction Result</h4>
     <p class="text-center bg-danger-subtle p-2 rounded-3">
         Predicted Category: <strong class="text-danger">{{ category }}</strong>
     </p>
+
+    {% endif %}
 
     <!-- Keyword ATS Score -->
     {% if ats_score_keywords is not none %}

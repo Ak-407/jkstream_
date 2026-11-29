@@ -6,15 +6,30 @@ import numpy as np
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from authlib.integrations.flask_client import OAuth
 import hashlib
+import hmac
 import os
+import secrets
+import tempfile
+import shutil
+from functools import lru_cache
+from pathlib import Path
+
+from werkzeug.security import check_password_hash, generate_password_hash
 
 
 from flask_sqlalchemy import SQLAlchemy
 
 
 app = Flask(__name__)
-app.secret_key = 'parrot'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///jobs.db'
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+ROOT = Path(__file__).resolve().parent
+database_url = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
+if database_url and database_url.startswith(("postgres://", "postgresql://")):
+    database_url = "postgresql+psycopg://" + database_url.split("://", 1)[1]
+hosted_without_database = bool(os.getenv("VERCEL")) and not database_url
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url or (
+    "sqlite:///:memory:" if hosted_without_database else "sqlite:///jobs.db"
+)
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 
@@ -31,13 +46,13 @@ oauth = OAuth(app)
 
 google = oauth.register(
     name='google',
-    client_id='643204173482-2ug4dnd8s1utm2go2i3ouucolnkn2dol.apps.googleusercontent.com',
-    client_secret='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',
+    client_id=os.getenv("GOOGLE_CLIENT_ID"),
+    client_secret=os.getenv("GOOGLE_CLIENT_SECRET"),
     access_token_url='https://oauth2.googleapis.com/token',
     authorize_url='https://accounts.google.com/o/oauth2/v2/auth',
     api_base_url='https://www.googleapis.com/oauth2/v2/',
     client_kwargs={'scope': 'openid email profile'},
-    redirect_uri=os.getenv('GOOGLE_REDIRECT_URI', 'http://127.0.0.1:5000/authorize'),
+    redirect_uri=os.getenv("GOOGLE_REDIRECT_URI"),
     jwks_uri='https://www.googleapis.com/oauth2/v3/certs'  # Explicitly set jwks_uri
 )
 
@@ -55,7 +70,7 @@ class User(UserMixin, db.Model):
 # Routes
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    return None if hosted_without_database else db.session.get(User, int(user_id))
 
 # ----------------------------
 # REGISTER
@@ -68,7 +83,7 @@ def register():
         password = request.form["password"]
 
         # Hash password
-        hashed_password = hashlib.md5(password.encode()).hexdigest()
+        hashed_password = generate_password_hash(password)
 
         if User.query.filter_by(email=email).first():
             return "Email already registered!"
@@ -106,11 +121,15 @@ def login():
         if not user:
             return "User not found"
 
-        # If normal user → check password
-        if user.password:
-            hashed = hashlib.md5(password.encode()).hexdigest()
-            if hashed != user.password:
-                return "Incorrect Password"
+        if not user.password:
+            return "Use Google to sign in to this account.", 401
+        if len(user.password) == 32 and re.fullmatch(r"[0-9a-f]{32}", user.password):
+            if not hmac.compare_digest(hashlib.md5(password.encode()).hexdigest(), user.password):
+                return "Incorrect Password", 401
+            user.password = generate_password_hash(password)
+            db.session.commit()
+        elif not check_password_hash(user.password, password):
+            return "Incorrect Password", 401
 
         # LOGIN USER
         login_user(user)
@@ -126,7 +145,9 @@ def login():
 # ----------------------------
 @app.route('/google-login')
 def google_login():
-    redirect_uri = url_for("authorize", _external=True)
+    if not (os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET")):
+        return "Google sign-in is currently unavailable.", 503
+    redirect_uri = os.getenv("GOOGLE_REDIRECT_URI") or url_for("authorize", _external=True)
     return google.authorize_redirect(redirect_uri)
 
 
@@ -192,6 +213,23 @@ class Job(db.Model):
 
 
 
+
+
+@lru_cache(maxsize=1)
+def ensure_database_tables():
+    db.create_all()
+
+
+@app.before_request
+def prepare_database():
+    writes = request.endpoint in {"post_job", "authorize", "google_login"} or (
+        request.endpoint in {"login", "register"} and request.method == "POST"
+    )
+    needs_database = writes or request.endpoint == "index5" or session.get("_user_id")
+    if hosted_without_database and writes:
+        return "Account changes and job submissions are currently unavailable.", 503
+    if needs_database and not hosted_without_database:
+        ensure_database_tables()
 
 
 def gkscrape_news():
@@ -915,9 +953,6 @@ def job_details():
 
     soup = scrape_page(job_link)
     if soup:
-        # Log the raw HTML content for debugging
-        with open('debug.html', 'w', encoding='utf-8') as file:
-            file.write(soup.prettify())
         job_info = extract_job_details(soup)
         if job_info:
             return render_template('index2.html', job_info=job_info)
@@ -972,7 +1007,7 @@ def index4():
 
 @app.route('/job-posting')
 def index5():
-    jobs = Job.query.all()
+    jobs = [] if hosted_without_database else Job.query.all()
     return render_template('job-posting.html', jobs=jobs)
 
 
@@ -1367,7 +1402,7 @@ def test(test_type):
     elif test_type == 'Gate':
         questions = gate_questions
     else:
-        return redirect(url_for('selectexam'))  # Redirect if test_type is invalid
+        return redirect(url_for('indexexam'))  # Redirect if test_type is invalid
 
     # Pass test_type to the template
     return render_template('questions.html', questions=questions, test_type=test_type)
@@ -1400,7 +1435,7 @@ def submit(test_type):
     elif test_type == 'GATE':
         questions = gate_questions
     else:
-        return redirect(url_for('selectexam'))
+        return redirect(url_for('indexexam'))
     
     score = 0
     for question in questions:
@@ -1466,13 +1501,11 @@ import warnings
 
 import docx
 import PyPDF2
-import joblib
 import numpy as np
-import pandas as pd  # (currently unused but kept from your original)
 from docx import Document
 from flask import Flask, render_template, request, redirect, url_for
 from pdfminer.high_level import extract_text as extract_pdf_text
-from sentence_transformers import SentenceTransformer, util
+from resume_encoder import encode_resume, job_index
 from werkzeug.utils import secure_filename
 
 # ---------------------------
@@ -1480,21 +1513,20 @@ from werkzeug.utils import secure_filename
 # ---------------------------
 warnings.simplefilter(action='ignore', category=FutureWarning)
 
-UPLOAD_FOLDER = 'uploads'
-MODEL_DIR = 'models'
-EMBEDDINGS_FILE = os.path.join(MODEL_DIR, 'jobs_embeddings.pkl')
-JOB_DATA_FILE = os.path.join(MODEL_DIR, 'jobs_dataframe.pkl')
-
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['ALLOWED_EXTENSIONS'] = {'pdf', 'docx', 'txt'}
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-# ---------------------------
-#  CLASSIC ATS MODEL LOADING
-# ---------------------------
-svc_model = pickle.load(open('clf.pkl', 'rb'))
-tfidf = pickle.load(open('tfidf.pkl', 'rb'))
-le = pickle.load(open('encoder.pkl', 'rb'))
+@lru_cache(maxsize=1)
+def classic_models():
+    # The classifier is distributed separately from the public repository.
+    classifier = ROOT / "clf.pkl"
+    if not classifier.exists():
+        return None
+    models = []
+    for path in (classifier, ROOT / "tfidf.pkl", ROOT / "encoder.pkl"):
+        with path.open("rb") as source:
+            models.append(pickle.load(source))
+    return models
+
 MAX_CANDIDATE_JOBS = 50      # skill-based filtering ke baad jitne jobs pe AI chalega
 MAX_FALLBACK_JOBS = 200      # agar skills na mile, itne jobs tak hi compare karenge
 
@@ -1506,7 +1538,7 @@ def cleanResume(txt):
     cleanText = re.sub(r'RT|cc', ' ', cleanText)
     cleanText = re.sub(r'#\S+\s', ' ', cleanText)
     cleanText = re.sub(r'@\S+', '  ', cleanText)
-    cleanText = re.sub(r'[%s]' % re.escape("""!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~"""), ' ', cleanText)
+    cleanText = re.sub(r'[%s]' % re.escape(r"""!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~"""), ' ', cleanText)
     cleanText = re.sub(r'[^\x00-\x7f]', ' ', cleanText)
     cleanText = re.sub(r'\s+', ' ', cleanText)
     return cleanText
@@ -1551,6 +1583,10 @@ def handle_file_upload(uploaded_file):
 #  PREDICT CATEGORY
 # ---------------------------
 def pred(input_resume):
+    models = classic_models()
+    if models is None:
+        return None, None
+    svc_model, tfidf, le = models
     cleaned_text = cleanResume(input_resume)
     vectorized_text = tfidf.transform([cleaned_text]).toarray()
     predicted_category = svc_model.predict(vectorized_text)
@@ -1620,16 +1656,6 @@ SKILLS_LIST = [
     'mern', 'nextjs', 'react', 'nodejs', 'express', 'mongodb'
 ]
 
-try:
-    model = SentenceTransformer('all-MiniLM-L12-v2')
-    jobs_df = joblib.load(JOB_DATA_FILE)
-    job_embeddings = joblib.load(EMBEDDINGS_FILE)
-    print("✅ Models and pre-computed data loaded successfully.")
-except Exception as e:
-    print(f"❌ Critical Error loading model files: {e}")
-    jobs_df = None
-    job_embeddings = None
-
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in app.config['ALLOWED_EXTENSIONS']
 
@@ -1671,22 +1697,21 @@ def rank_jobs(resume_text, top_n=5, semantic_weight=0.7, skill_weight=0.3):
     2) Sirf shortlisted jobs pe SentenceTransformer similarity chalata hai
     3) Top-N best matches return karta hai
     """
-    if jobs_df is None or job_embeddings is None:
-        return []
+    jobs, job_embeddings = job_index()
 
     if not isinstance(resume_text, str) or not resume_text.strip():
         return []
 
     # --- STEP 1: User skills nikaalo (from SKILLS_LIST) ---
     user_skills = extract_skills_from_text(resume_text)
-    num_jobs = len(jobs_df)
+    num_jobs = len(jobs)
 
     # --- STEP 2: Skill overlap based filtering ---
     candidate_indices = []
 
     if user_skills:
         overlaps = []
-        for i, job_row in jobs_df.iterrows():
+        for i, job_row in enumerate(jobs):
             job_skills = set(job_row['skills'])
             overlap_count = len(user_skills.intersection(job_skills))
             if overlap_count > 0:
@@ -1703,26 +1728,13 @@ def rank_jobs(resume_text, top_n=5, semantic_weight=0.7, skill_weight=0.3):
         max_jobs = min(num_jobs, MAX_FALLBACK_JOBS)
         candidate_indices = list(range(max_jobs))
 
-    # --- STEP 3: Semantic similarity sirf shortlisted jobs pe ---
-    try:
-        resume_embedding = model.encode(resume_text, convert_to_tensor=True)
-    except Exception as e:
-        print(f"Error encoding resume text: {e}")
-        return []
-
-    # job_embeddings ko shortlist karo
-    try:
-        candidate_embeddings = job_embeddings[candidate_indices]
-    except Exception as e:
-        print(f"Error slicing job embeddings: {e}")
-        return []
-
-    cosine_scores = util.pytorch_cos_sim(resume_embedding, candidate_embeddings)[0]
+    resume_embedding = encode_resume(resume_text)
+    cosine_scores = job_embeddings[candidate_indices] @ resume_embedding
 
     best_jobs = []
 
     for pos, job_idx in enumerate(candidate_indices):
-        job_row = jobs_df.iloc[job_idx]
+        job_row = jobs[job_idx]
 
         semantic_score = cosine_scores[pos].item()
 
@@ -1771,11 +1783,11 @@ def handle_resume():
             return render_template('resume.html', error=error)
 
         filename = secure_filename(file.filename)
-        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-        file.save(filepath)
-
-        # Extract resume text (unified extractor)
-        resume_text = extract_text_from_file(filepath)
+        suffix = "." + file.filename.rsplit(".", 1)[-1].lower()
+        with tempfile.NamedTemporaryFile(suffix=suffix) as upload:
+            file.save(upload)
+            upload.flush()
+            resume_text = extract_text_from_file(upload.name)
         MIN_TEXT_LENGTH = 50
 
         if isinstance(resume_text, str) and ("Error" in resume_text or len(resume_text) < MIN_TEXT_LENGTH):
@@ -2013,19 +2025,20 @@ from urllib.parse import urljoin
 
 
 import os
-os.environ["GROQ_API_KEY"] = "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"
 
 
 from groq import Groq
 import os
 
-client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+client = Groq() if os.getenv("GROQ_API_KEY") else None
 
 def ask_llm(user_message: str) -> str:
     """
     Sends the user's question to Groq Llama 3.3 70B
     and returns the AI's answer as plain text.
     """
+    if client is None:
+        return "AI chat is currently unavailable."
     try:
         completion = client.chat.completions.create(
             model="llama-3.3-70b-versatile",
@@ -2566,17 +2579,21 @@ def chat():
 
 
 from flask import Flask, render_template, request, jsonify
-import pytesseract
+import tesserocr
 from PIL import Image, ImageOps, ImageFilter
-from pdf2image import convert_from_bytes
+import pypdfium2 as pdfium
 import os
 import re
 import subprocess
 from io import BytesIO
 
 
-# Update Tesseract path if necessary
-pytesseract.pytesseract.tesseract_cmd = '/opt/homebrew/bin/tesseract'
+def read_ocr_image(image):
+    data_dir = os.getenv("TESSDATA_PREFIX") or str(ROOT / "models" / "tessdata")
+    with tesserocr.PyTessBaseAPI(path=data_dir, lang="eng", psm=tesserocr.PSM.SINGLE_BLOCK) as engine:
+        engine.SetImage(preprocess_image(image))
+        return clean_ocr_text(engine.GetUTF8Text())
+
 
 def preprocess_image(img):
     """Preprocess image by converting to grayscale, enhancing contrast, and sharpening."""
@@ -2625,6 +2642,7 @@ def get_model_response(user_input):
 def chatmodelshow():
     return render_template('chatmodel.html')
 
+@app.route('/ocr', methods=['POST'])
 @app.route('/ocrchatmodel', methods=['POST'])
 def ocrchatmodel():
     if 'file' not in request.files:
@@ -2635,39 +2653,32 @@ def ocrchatmodel():
         return jsonify({'error': 'No file selected'}), 400
     
     try:
-        custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,!?@#$%&*()-_+= '
-        
         if file.filename.lower().endswith('.pdf'):
-            # Handle PDF files
-            pdf_bytes = file.read()
-            images = convert_from_bytes(pdf_bytes)
-            all_text = []
-            
-            for img in images:
-                processed_img = preprocess_image(img)
-                raw_text = pytesseract.image_to_string(processed_img, config=custom_config, lang='eng')
-                all_text.append(clean_ocr_text(raw_text))
-            
-            cleaned_text = '\n'.join(all_text)
-            print(cleaned_text)
+            pages = []
+            with pdfium.PdfDocument(file.read()) as document:
+                for page in document:
+                    try:
+                        bitmap = page.render(scale=2)
+                        try:
+                            pages.append(read_ocr_image(bitmap.to_pil()))
+                        finally:
+                            bitmap.close()
+                    finally:
+                        page.close()
+            cleaned_text = "\n".join(pages).strip()
         else:
-            # Handle image files
-            img_bytes = file.read()
-            img = Image.open(BytesIO(img_bytes))
-            processed_img = preprocess_image(img)
-            raw_text = pytesseract.image_to_string(processed_img, config=custom_config, lang='eng')
-            cleaned_text = clean_ocr_text(raw_text)
-            print(cleaned_text)
-        
+            with Image.open(file.stream) as image:
+                cleaned_text = read_ocr_image(image)
+
         if not cleaned_text:
             return jsonify({'error': 'No text could be extracted from the image'}), 400
         
         # Get AI summary
         prompt = f"Please provide a brief line summary of the following text in english of -->:\n{cleaned_text}"
-        ai_summary = get_model_response(prompt)
-        print(ai_summary)
+        ai_summary = get_model_response(prompt) if shutil.which("ollama") else None
         
         return jsonify({
+            'filename': secure_filename(file.filename),
             'text': cleaned_text,
             'summary': ai_summary
         })
@@ -2684,6 +2695,8 @@ def chatmodel():
             return jsonify({"error": "No message provided"}), 400
         
         user_input = data['message']
+        if not shutil.which("ollama"):
+            return jsonify({"response": "The local Ollama model is unavailable on this deployment."}), 503
         model_response = get_model_response(user_input)
         
         return jsonify({"response": model_response})

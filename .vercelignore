@@ -1,0 +1,16 @@
+.idea/
+instance/
+uploads/
+x/
+z/
+myenv/
+myenvv/
+node_modules/
+**/__pycache__/
+.env*
+debug.html
+githubsetting.py.txt
+tempCodeRunnerFile.py
+package.json
+package-lock.json
+models/*.pkl
