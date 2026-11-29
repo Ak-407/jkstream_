@@ -1,8 +1,7 @@
 from flask import Flask, jsonify, render_template, request, redirect, url_for, session
 import requests
 from bs4 import BeautifulSoup
-from urllib.parse import urlparse
-import numpy as np
+from urllib.parse import urlencode, urlparse
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from authlib.integrations.flask_client import OAuth
 import hashlib
@@ -31,6 +30,12 @@ app.config["SQLALCHEMY_DATABASE_URI"] = database_url or (
     "sqlite:///:memory:" if hosted_without_database else "sqlite:///jobs.db"
 )
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+
+@app.context_processor
+def service_options():
+    return {"accounts_enabled": not hosted_without_database,
+            "google_enabled": bool(os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET"))}
 
 
 db = SQLAlchemy(app)
@@ -86,7 +91,7 @@ def register():
         hashed_password = generate_password_hash(password)
 
         if User.query.filter_by(email=email).first():
-            return "Email already registered!"
+            return render_template("register.html", error="That email is already registered."), 409
 
         new_user = User(
             username=username,
@@ -119,17 +124,17 @@ def login():
         ).first()
 
         if not user:
-            return "User not found"
+            return render_template("login.html", error="Check your username or email and password."), 401
 
         if not user.password:
-            return "Use Google to sign in to this account.", 401
+            return render_template("login.html", error="Use Google to sign in to this account."), 401
         if len(user.password) == 32 and re.fullmatch(r"[0-9a-f]{32}", user.password):
             if not hmac.compare_digest(hashlib.md5(password.encode()).hexdigest(), user.password):
-                return "Incorrect Password", 401
+                return render_template("login.html", error="Check your username or email and password."), 401
             user.password = generate_password_hash(password)
             db.session.commit()
         elif not check_password_hash(user.password, password):
-            return "Incorrect Password", 401
+            return render_template("login.html", error="Check your username or email and password."), 401
 
         # LOGIN USER
         login_user(user)
@@ -227,7 +232,7 @@ def prepare_database():
     )
     needs_database = writes or request.endpoint == "index5" or session.get("_user_id")
     if hosted_without_database and writes:
-        return "Account changes and job submissions are currently unavailable.", 503
+        return render_template("error.html", error_message="Accounts and job submissions are unavailable until a database is connected."), 503
     if needs_database and not hosted_without_database:
         ensure_database_tables()
 
@@ -241,7 +246,7 @@ def gkscrape_news():
     }
 
     try:
-        job_response = requests.get(job_url, headers=headers)
+        job_response = requests.get(job_url, headers=headers, timeout=5)
         if job_response.status_code == 200:
             job_soup = BeautifulSoup(job_response.content, 'html.parser')
             articles = job_soup.find_all("article")
@@ -282,7 +287,7 @@ def gkscrape_news():
 
 @app.route('/api/gknews')
 def get_gknews():
-    return jsonify(gkscrape_news())
+    return public_feed('gknews', gkscrape_news)
 
 
 
@@ -293,7 +298,7 @@ def get_gknews():
 def scrape_news():
     url = 'https://www.bing.com/news/search?q=kashmir&qs=n&form=QBNT&sp=-1&lq=0&pq=kashm&sc=10-5&sk=&cvid=0851B772B9E44B47A08030C01F2F8521&ghsh=0&ghacc=0&ghpl='
     headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'}
-    response = requests.get(url, headers=headers)
+    response = requests.get(url, headers=headers, timeout=5)
 
     if response.status_code == 200:
         soup = BeautifulSoup(response.content, 'html.parser')
@@ -310,7 +315,7 @@ def scrape_news():
             link_tag = article.find('a', class_='title')
             link_url = link_tag['href'] if link_tag and 'href' in link_tag.attrs else "#"
             if link_tag and 'href' in link_tag.attrs:
-                base_url = link_tag['href'].split("//")[1].split("/")[0]
+                base_url = urlparse(urljoin(url, link_url)).netloc
             else:
                 base_url = "#"
 
@@ -342,7 +347,7 @@ def scrape_articles():
     articles_data = []
     
     for url in urls:
-        response = requests.get(url, headers=headers)
+        response = requests.get(url, headers=headers, timeout=5)
         
         if response.status_code == 200:
             soup = BeautifulSoup(response.content, 'html.parser')
@@ -371,7 +376,7 @@ def scrape_articles():
                 content_tag = article.find('div', class_='post-content')
                 content_text = content_tag.get_text() if content_tag else "No content available"
 
-                read_more_tag = article.find('div', class_='readMore').find('a')
+                read_more_tag = article.select_one('.readMore a, h2 a')
                 read_more_url = read_more_tag['href'] if read_more_tag and 'href' in read_more_tag.attrs else "#"
                 read_more_title = read_more_tag['title'] if read_more_tag and 'title' in read_more_tag.attrs else "Read More"
 
@@ -431,7 +436,7 @@ def extract_news_details1(soup,url):
         else:
             # For URLs containing bing.com/news
             headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'}
-            response = requests.get(url, headers=headers)
+            response = requests.get(url, headers=headers, timeout=5)
             soup = BeautifulSoup(response.content, 'html.parser')
             ar= soup.find_all('article', class_='article-reader-container')
             print(ar)
@@ -563,7 +568,7 @@ def scrape_articles2():
     articles_data2 = []
 
     for url in urls:
-        response = requests.get(url, headers=headers)
+        response = requests.get(url, headers=headers, timeout=5)
 
         if response.status_code == 200:
             soup = BeautifulSoup(response.content, 'html.parser')
@@ -586,7 +591,7 @@ def scrape_articles2():
                 content_text = content_tag.get_text() if content_tag else "No content available"
 
                 read_more_tag = article.find('div', class_='readMore')
-                a_tag = read_more_tag.find('a') if read_more_tag else None
+                a_tag = read_more_tag.find('a') if read_more_tag else article.select_one('h2 a')
                 read_more_url = a_tag['href'] if a_tag and 'href' in a_tag.attrs else "#"
                 read_more_title = a_tag['title'] if a_tag and 'title' in a_tag.attrs else "Read More"
 
@@ -629,7 +634,7 @@ def scrape_page(url):
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
     }
     try:
-        response = requests.get(url, headers=headers)
+        response = requests.get(url, headers=headers, timeout=5)
         if response.status_code == 200:
             return BeautifulSoup(response.content, 'html.parser')
     except Exception as e:
@@ -710,7 +715,7 @@ def scrape_job_postings():
     headers = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
     }
-    response = requests.get(url, headers=headers)
+    response = requests.get(url, headers=headers, timeout=5)
 
     if response.status_code == 200:
         soup = BeautifulSoup(response.content, 'html.parser')
@@ -753,7 +758,7 @@ def scrape_job_postings():
                     'posts': posts,
                     'qualification': qualification,
                     'last_date': last_date,
-                    'link': base_url
+                    'link': urljoin(url, organization_link) if organization_link_tag else url
                 })
 
         return job_list
@@ -772,7 +777,7 @@ def scrape_articles4():
     articles_data = []
     
     for url in urls:
-        response = requests.get(url, headers=headers)
+        response = requests.get(url, headers=headers, timeout=5)
         
         if response.status_code == 200:
             soup = BeautifulSoup(response.content, 'html.parser')
@@ -788,6 +793,7 @@ def scrape_articles4():
 
                 articles_data.append({
                     'title': title_text,
+                    'link': urljoin(url, title_tag.a.get('href', '')) if title_tag and title_tag.a else url,
                 })
 
         else:
@@ -807,7 +813,7 @@ def scrape_articles44():
     articles_data = []
     
     for url in urls:
-        response = requests.get(url, headers=headers)
+        response = requests.get(url, headers=headers, timeout=5)
         
         if response.status_code == 200:
             soup = BeautifulSoup(response.content, 'html.parser')
@@ -823,6 +829,7 @@ def scrape_articles44():
 
                 articles_data.append({
                     'title': title_text,
+                    'link': urljoin(url, title_tag.a.get('href', '')) if title_tag and title_tag.a else url,
                 })
 
         else:
@@ -842,7 +849,7 @@ def scrape_articles5():
     articles_data = []
     
     for url in urls:
-        response = requests.get(url, headers=headers)
+        response = requests.get(url, headers=headers, timeout=5)
         
         if response.status_code == 200:
             soup = BeautifulSoup(response.content, 'html.parser')
@@ -858,6 +865,7 @@ def scrape_articles5():
 
                 articles_data.append({
                     'title': title_text,
+                    'link': urljoin(url, title_tag.a.get('href', '')) if title_tag and title_tag.a else url,
                 })
 
         else:
@@ -873,7 +881,7 @@ def scrape_articles5():
 
 def scrape_page(url):
     try:
-        response = requests.get(url)
+        response = requests.get(url, timeout=(10, 12))
         response.raise_for_status()  # Raise an HTTPError for bad responses
         soup = BeautifulSoup(response.text, 'html.parser')
         return soup
@@ -896,19 +904,16 @@ def scrape_page(url):
 
 @app.route('/scrape')
 def scrape():
-    page_number = int(request.args.get('page', 1))
+    page_number = max(1, request.args.get('page', 1, type=int))
     query = request.args.get('q', '')
     base_url = "https://www.google.com/about/careers/applications/jobs/results"
-    url = f"{base_url}?start={166 * (page_number - 1)}"
-
-    if query:
-        url += f"&q={query}"
+    url = base_url + "?" + urlencode({"page": page_number, "q": query})
 
     soup = scrape_page(url)
     if soup:
         job_elements = soup.select('div.sMn82b')
         jobs = []
-        for job in job_elements[:3]:
+        for job in job_elements:
             try:
                 title_element = job.select_one('h3.QJPWVe')
                 title = title_element.text if title_element else "No title found"
@@ -923,7 +928,7 @@ def scrape():
                 
                 # Extract the job link
                 link_element = job.select_one('a[jsname="hSRGPd"]')
-                job_link = link_element['href'] if link_element else "#"
+                job_link = urljoin('https://www.google.com/about/careers/applications/', link_element['href']) if link_element else base_url
                 
                 # Ensure the URL is absolute
                 if job_link.startswith('/'):
@@ -976,7 +981,7 @@ def extract_job_details(soup):
             'location': location,
             'qualifications': qualifications,
             'description': description,
-            'apply_url': 'https://www.google.com/about/careers/applications/'+apply_url  # Add the Apply URL to the result
+            'apply_url': urljoin('https://www.google.com/about/careers/applications/', apply_url) if apply_url else None
         }
     except AttributeError as e:
         print(f"Error extracting job details: {str(e)}")
@@ -986,28 +991,28 @@ def extract_job_details(soup):
 @app.route('/')
 def index():
     username = session.get('username')
-    return render_template('index.html', username=username)
+    return render_template('index.html', username=username, districts=DISTRICTS)
 
 @app.route('/improveresume')
 def index3449():
-    return render_template('improveresume.html')
+    return redirect(url_for('handle_resume'))
 
 
 @app.route('/index2.html')
 def index2():
-    return render_template('index2.html')
+    return redirect(url_for('index') + '#updates')
 
 @app.route('/index4.html')
 def index3():
-    return render_template('index4.html')
+    return redirect(url_for('index') + '#updates')
 
 @app.route('/index3.html')
 def index4():
-    return render_template('index3.html')
+    return redirect(url_for('index') + '#updates')
 
 @app.route('/job-posting')
 def index5():
-    jobs = [] if hosted_without_database else Job.query.all()
+    jobs = [] if hosted_without_database else Job.query.order_by(Job.id.desc()).all()
     return render_template('job-posting.html', jobs=jobs)
 
 
@@ -1020,71 +1025,57 @@ def index6():
 
 @app.route('/postjob', methods=['POST'])
 def post_job():
-    job_type = request.form['job_type']
-    title = request.form['title']
-    job_location = request.form['job_location']
-    experience = request.form['experience']
-    salary = request.form['salary']
-    eligibility = request.form['eligibility']
-    functional_area = request.form['functional_area']
-    detail = request.form['detail']
-    skills = request.form['skills']
-
-    new_job = Job(
-        job_type=job_type,
-        title=title,
-        job_location=job_location,
-        experience=experience,
-        salary=salary,
-        eligibility=eligibility,
-        functional_area=functional_area,
-        detail=detail,
-        skills=skills
-    )
-
+    fields = {}
+    for column in Job.__table__.columns:
+        if column.primary_key:
+            continue
+        value = request.form.get(column.name, "").strip()
+        if not value or (column.type.length and len(value) > column.type.length):
+            return render_template("jobform.html", error="Check the required fields and their length."), 400
+        fields[column.name] = value
+    new_job = Job(**fields)
     db.session.add(new_job)
     db.session.commit()
 
-    return redirect(url_for('index'))
+    return redirect(url_for('index5'))
 
 
-@app.route('/api/news')
-def get_articles():
-    articles = scrape_articles()
-    news = scrape_news()
-    combined_data = articles + news
-    return jsonify(combined_data)
+# Keep successful public feeds warm between requests on the same worker.
+from time import monotonic
 
-@app.route('/api/gknews')
-def gkget_articles():
-    gknews = gkscrape_news()
-    return jsonify(gknews)
+_feed_cache = {}
 
 
-@app.route('/api/news2')
-def get_articles2():
-    news2 = scrape_articles2()
-    return jsonify(news2)
+def public_feed(key, *sources):
+    cached_at, items = _feed_cache.get(key, (0, []))
+    if items and monotonic() - cached_at < 300:
+        return jsonify(items)
+    fresh = []
+    for source in sources:
+        try:
+            rows = source()
+            if isinstance(rows, list):
+                fresh.extend(rows)
+        except requests.RequestException:
+            app.logger.info("Feed unavailable: %s", source.__name__)
+    if fresh:
+        _feed_cache[key] = monotonic(), fresh
+        return jsonify(fresh)
+    if items:
+        return jsonify(items)
+    return jsonify({"error": "Source unavailable"}), 502
 
-@app.route('/api/news3')
-def get_articles3():
-    news3 = scrape_job_postings()
-    return jsonify(news3)
 
-@app.route('/api/news4')
-def get_articles4():
-    news4 = scrape_articles4()
-    return jsonify(news4)
-@app.route('/api/news44')
-def get_articles44():
-    news4 = scrape_articles44()
-    return jsonify(news4)
-
-
-@app.route('/api/news5')
-def get_articles5():
-    news5 = scrape_articles5()
-    return jsonify(news5)
+@app.get('/api/<feed>')
+def articles_feed(feed):
+    feeds = {
+        'news': (scrape_articles, scrape_news), 'news2': (scrape_articles2,),
+        'news3': (scrape_job_postings,), 'news4': (scrape_articles4,),
+        'news44': (scrape_articles44,), 'news5': (scrape_articles5,),
+    }
+    if feed not in feeds:
+        return jsonify({"error": "Unknown feed"}), 404
+    return public_feed(feed, *feeds[feed])
 
 
 # if __name__ == '__main__':
@@ -1371,72 +1362,41 @@ gate_questions = [
     {"id": 20, "question": "Which of the following subjects is part of the GATE exam syllabus for Electrical Engineering?", "options": ["Circuit Theory", "Electromagnetic Fields", "Power Systems", "All of the above"], "answer": "All of the above"}
 ]
 
-@app.route('/exam')
+EXAMS = {
+    "Web Development": webdev_questions,
+    "Machine Learning": ml_questions,
+    "JKSSB": jkssb_questions,
+    "MBBS": mbbs_questions,
+    "JKPSI": jkpsi_questions,
+    "CUSR (Central University of Srinagar)": cusr_entrance_questions,
+    "JK Fire & Emergency Service": jk_fire_emergency_service_questions,
+    "JEE": jee_questions,
+    "JKSSB Sub Inspector": jkssb_si_questions,
+    "JKPSC Assistant Registrar": jkpsc_assistant_registrar_questions,
+    "JKPSC Junior Assistant": jkpsc_junior_assistant_questions,
+    "GATE": gate_questions,
+}
+
+
+@app.get('/exam')
 def indexexam():
-    return render_template('selectexam.html')
+    return render_template('selectexam.html', exams=EXAMS)
 
-@app.route('/test/<test_type>')
+
+@app.get('/test/<test_type>')
 def test(test_type):
-    if test_type == 'Web Development':
-        questions = webdev_questions
-    elif test_type == 'Machine Learning':
-        questions = ml_questions
-    elif test_type == 'JKSSB':
-        questions = jkssb_questions
-    elif test_type == 'MBBS':
-        questions = mbbs_questions
-    elif test_type == 'JKPSI':
-        questions = jkpsi_questions
-    elif test_type == 'CUSR (Central University of Srinagar)':
-        questions = cusr_entrance_questions
-    elif test_type == 'JK Fire & Emergency Service':
-        questions = jk_fire_emergency_service_questions
-    elif test_type == 'JEE':
-        questions = jee_questions
-    elif test_type == 'JKSSB Sub Inspector':
-        questions = jkssb_si_questions
-    elif test_type == 'JKPSC Assistant Registrar':
-        questions = jkpsc_assistant_registrar_questions
-    elif test_type == 'JKPSC Junior Assistant':
-        questions = jkpsc_junior_assistant_questions
-    elif test_type == 'Gate':
-        questions = gate_questions
-    else:
-        return redirect(url_for('indexexam'))  # Redirect if test_type is invalid
-
-    # Pass test_type to the template
-    return render_template('questions.html', questions=questions, test_type=test_type)
-
-
-@app.route('/submit/<test_type>', methods=['POST'])
-def submit(test_type):
-    if test_type == 'Web Development':
-        questions = webdev_questions
-    elif test_type == 'Machine Learning':
-        questions = ml_questions
-    elif test_type == 'JKSSB':
-        questions = jkssb_questions
-    elif test_type == 'MBBS':
-        questions = mbbs_questions
-    elif test_type == 'JKPSI':
-        questions = jkpsi_questions
-    elif test_type == 'CUSR (Central University of Srinagar)':
-        questions = cusr_entrance_questions
-    elif test_type == 'JK Fire & Emergency Service':
-        questions = jk_fire_emergency_service_questions
-    elif test_type == 'JEE':
-        questions = jee_questions
-    elif test_type == 'JKSSB Sub Inspector':
-        questions = jkssb_si_questions
-    elif test_type == 'JKPSC Assistant Registrar':
-        questions = jkpsc_assistant_registrar_questions
-    elif test_type == 'JKPSC Junior Assistant':
-        questions = jkpsc_junior_assistant_questions
-    elif test_type == 'GATE':
-        questions = gate_questions
-    else:
+    test_type = 'GATE' if test_type.lower() == 'gate' else test_type
+    if test_type not in EXAMS:
         return redirect(url_for('indexexam'))
-    
+    return render_template('questions.html', questions=EXAMS[test_type], test_type=test_type)
+
+
+@app.post('/submit/<test_type>')
+def submit(test_type):
+    test_type = 'GATE' if test_type.lower() == 'gate' else test_type
+    if test_type not in EXAMS:
+        return redirect(url_for('indexexam'))
+    questions = EXAMS[test_type]
     score = 0
     for question in questions:
         user_answer = request.form.get(f'question_{question["id"]}')
@@ -1499,13 +1459,7 @@ import re
 import pickle
 import warnings
 
-import docx
-import PyPDF2
-import numpy as np
-from docx import Document
 from flask import Flask, render_template, request, redirect, url_for
-from pdfminer.high_level import extract_text as extract_pdf_text
-from resume_encoder import encode_resume, job_index
 from werkzeug.utils import secure_filename
 
 # ---------------------------
@@ -1547,6 +1501,7 @@ def cleanResume(txt):
 #  OLD FILE EXTRACTORS (KEPT)
 # ---------------------------
 def extract_text_from_pdf(file):
+    import PyPDF2
     pdf_reader = PyPDF2.PdfReader(file)
     text = ''
     for page in pdf_reader.pages:
@@ -1554,7 +1509,8 @@ def extract_text_from_pdf(file):
     return text
 
 def extract_text_from_docx(file):
-    doc = docx.Document(file)
+    from docx import Document
+    doc = Document(file)
     text = ''
     for paragraph in doc.paragraphs:
         text += paragraph.text + '\n'
@@ -1614,26 +1570,8 @@ def calculate_ats_score(resume_text, job_keywords):
 # ---------------------------
 #  ATS SCORE (MODEL-BASED)
 # ---------------------------
-def calculate_model_ats_score(prediction_score):
-    # You were already using a list like [0.85]
-    if isinstance(prediction_score, (list, np.ndarray)):
-        if len(prediction_score) > 0:
-            confidence_score = max(prediction_score)
-            if isinstance(confidence_score, (int, float)):
-                ats_score = confidence_score * 100
-                return round(ats_score, 2)
-            else:
-                return 0.0
-        else:
-            return 0.0
-    else:
-        return 0.0
-
-# ---------------------------
-#  EXTRACTION: EXPERIENCE / SKILLS (SIMPLE)
-# ---------------------------
 def extract_experience(text):
-    experience = re.findall(r'(\d+)\s?years?\s?(of\s?experience)?', text, re.IGNORECASE)
+    experience = re.findall(r'\b\d+\s*years?(?: of experience)?\b', text, re.IGNORECASE)
     return experience
 
 def extract_skills(text):
@@ -1668,8 +1606,10 @@ def extract_text_from_file(filepath):
     text = ""
     try:
         if file_extension == "pdf":
+            from pdfminer.high_level import extract_text as extract_pdf_text
             text = extract_pdf_text(filepath)
         elif file_extension == "docx":
+            from docx import Document
             doc = Document(filepath)
             text = "\n".join([p.text for p in doc.paragraphs])
         elif file_extension == "txt":
@@ -1697,6 +1637,7 @@ def rank_jobs(resume_text, top_n=5, semantic_weight=0.7, skill_weight=0.3):
     2) Sirf shortlisted jobs pe SentenceTransformer similarity chalata hai
     3) Top-N best matches return karta hai
     """
+    from resume_encoder import encode_resume, job_index, MODEL_DIR
     jobs, job_embeddings = job_index()
 
     if not isinstance(resume_text, str) or not resume_text.strip():
@@ -1728,15 +1669,17 @@ def rank_jobs(resume_text, top_n=5, semantic_weight=0.7, skill_weight=0.3):
         max_jobs = min(num_jobs, MAX_FALLBACK_JOBS)
         candidate_indices = list(range(max_jobs))
 
-    resume_embedding = encode_resume(resume_text)
-    cosine_scores = job_embeddings[candidate_indices] @ resume_embedding
+    cosine_scores = None
+    if (MODEL_DIR / "encoder/model_quint8_avx2.onnx").is_file():
+        resume_embedding = encode_resume(resume_text)
+        cosine_scores = job_embeddings[candidate_indices] @ resume_embedding
 
     best_jobs = []
 
     for pos, job_idx in enumerate(candidate_indices):
         job_row = jobs[job_idx]
 
-        semantic_score = cosine_scores[pos].item()
+        semantic_score = cosine_scores[pos].item() if cosine_scores is not None else 0
 
         job_skills = set(job_row['skills'])
         matching_skills = user_skills.intersection(job_skills)
@@ -1746,6 +1689,11 @@ def rank_jobs(resume_text, top_n=5, semantic_weight=0.7, skill_weight=0.3):
 
         # Hybrid score
         weighted_score = (semantic_score * semantic_weight) + (skill_score * skill_weight)
+
+        if cosine_scores is None:
+            if not matching_skills:
+                continue
+            weighted_score = skill_score
 
         desc = job_row['job_description']
         if isinstance(desc, str):
@@ -1790,17 +1738,13 @@ def handle_resume():
             resume_text = extract_text_from_file(upload.name)
         MIN_TEXT_LENGTH = 50
 
-        if isinstance(resume_text, str) and ("Error" in resume_text or len(resume_text) < MIN_TEXT_LENGTH):
+        if isinstance(resume_text, str) and (resume_text.startswith("Error:") or len(resume_text) < MIN_TEXT_LENGTH):
             error_msg = f"Failed to extract sufficient text from {filename}. The file might be empty, corrupted, or a scanned/image-based PDF. Please use a text-based file."
             return render_template('resume.html', error=error_msg)
 
         # ----------------- CLASSIC ATS PART -----------------
         job_keywords = ['python', 'machine learning', 'data science']  # Example keywords
         ats_score_keywords = calculate_ats_score(resume_text, job_keywords)
-
-        # You previously used a dummy prediction_score [0.85]
-        prediction_score = [0.85]
-        ats_score_model = calculate_model_ats_score(prediction_score)
 
         experience = extract_experience(resume_text)
         skills = extract_skills(resume_text)
@@ -1809,23 +1753,16 @@ def handle_resume():
         # ----------------- FUTURISTIC AI MATCH PART -----------------
         ranked_results = rank_jobs(resume_text)
 
-        ai_text_extraction = "✓ Complete"
-        ai_embeddings = "✓ Generated"
-        ai_matching = "✓ Processed"
 
         return render_template(
             'resume.html',
             category=category,
             ats_score_keywords=ats_score_keywords,
-            ats_score_model=ats_score_model,
             experience=experience,
             skills=skills,
             resume_text=resume_text,
             error=None,
             results=ranked_results,
-            ai_text_extraction=ai_text_extraction,
-            ai_embeddings=ai_embeddings,
-            ai_matching=ai_matching,
             ai_matches=ranked_results
         )
 
@@ -2027,18 +1964,30 @@ from urllib.parse import urljoin
 import os
 
 
-from groq import Groq
-import os
+@lru_cache(maxsize=1)
+def groq_client():
+    if os.getenv("GROQ_API_KEY"):
+        from groq import Groq
+        return Groq(timeout=20, max_retries=0)
+    return None
 
-client = Groq() if os.getenv("GROQ_API_KEY") else None
+@lru_cache(maxsize=1)
+def career_answers():
+    with (ROOT / "intents.json").open(encoding="utf-8") as source:
+        intents = json.load(source)["intents"]
+    return {pattern.casefold().strip(" ?!."): intent["responses"][0]
+            for intent in intents if intent["tag"] not in {"notifications", "who"}
+            for pattern in intent["patterns"] if intent.get("responses")}
+
 
 def ask_llm(user_message: str) -> str:
     """
     Sends the user's question to Groq Llama 3.3 70B
     and returns the AI's answer as plain text.
     """
+    client = groq_client()
     if client is None:
-        return "AI chat is currently unavailable."
+        return "General AI answers are currently unavailable. You can still ask for JKPSC or JKSSB notices, practice in Mock tests, or use Resume to find matching roles."
     try:
         completion = client.chat.completions.create(
             model="llama-3.3-70b-versatile",
@@ -2097,7 +2046,7 @@ def fetch_notifications():
     """Scrapes latest JKPSC notifications"""
     base_url = "http://www.jkpsc.nic.in/"
     try:
-        response = requests.get(base_url, timeout=15, verify=False)
+        response = requests.get(base_url, timeout=7)
         soup = BeautifulSoup(response.content, 'html.parser')
         notifications = []
 
@@ -2130,7 +2079,7 @@ def fetch_notifications_jkssb():
     target_url = urljoin(base_url, "Whatsnew.html")
 
     try:
-        response = requests.get(target_url, timeout=15, verify=False)
+        response = requests.get(target_url, timeout=7)
         soup = BeautifulSoup(response.content, 'html.parser')
         notifications = []
 
@@ -2158,7 +2107,7 @@ def fetch_neet_notifications():
     """Scrapes all NEET 2025 notifications with document download links"""
     base_url = "https://neet.nta.nic.in/"
     try:
-        response = requests.get(base_url, timeout=15, verify=False)
+        response = requests.get(base_url, timeout=7)
         soup = BeautifulSoup(response.content, 'html.parser')
         notifications = []
 
@@ -2190,7 +2139,7 @@ def fetch_jee_notifications():
     base_url = "https://jeemain.nta.nic.in/"
     try:
         # Send a request to the JEE notifications page
-        response = requests.get(base_url, timeout=15, verify=False)
+        response = requests.get(base_url, timeout=7)
         soup = BeautifulSoup(response.content, 'html.parser')
         notifications = []
 
@@ -2218,14 +2167,14 @@ def fetch_jee_notifications():
 
 def format_notifications(notifications):
     """Formats notifications into an HTML format with clickable 'Download' links."""
-    response = "\n📢 <b>Latest Official Updates:</b><br><br>"  # Added HTML tags for bold and line breaks
+    response = "Latest official updates\n\n"  # Added HTML tags for bold and line breaks
     
     for i, notif in enumerate(notifications[:5], start=1):
         text = notif['text']
         date = notif.get('date', 'N/A')
         link = notif['link']
         
-        response += f"{i}. {text}<br>   📅 {date}<br>  🔗 <a href='{link}' target='_blank'>Download</a><br><br>"
+        response += f"{i}. {text} ({date})\n{link}\n\n"
     
     return response
 
@@ -2327,7 +2276,7 @@ def is_exam_or_job_query(msg: str) -> bool:
         "jkpsc", "jkssb", "neet", "jee", "job", "jobs", "recruitment",
         "exam", "syllabus", "result", "admit", "eligibility",
         "government job", "private job", "vacancy", "notifications",
-        "psc", "ssb", "nta", "paper", "cutoff", "selection","made", "kisne", "how can you help me"
+        "resume", "interview", "internship", "career", "psc", "ssb", "nta", "paper", "cutoff", "selection","made", "kisne", "how can you help me"
     ]
 
     msg = msg.lower()
@@ -2345,6 +2294,10 @@ def chat():
             return jsonify({"response": "Please enter a valid message."})
 
         user_lower = user_message.lower()
+
+        prepared_answer = career_answers().get(user_lower.strip(" ?!."))
+        if prepared_answer:
+            return jsonify(response=prepared_answer, type="career_guidance")
 
         # 1️⃣ STOP all unrelated topics BEFORE ANYTHING ELSE
         if not is_exam_or_job_query(user_lower):
@@ -2458,7 +2411,7 @@ def chat():
 #     headers = {"User-Agent": "Mozilla/5.0"}
     
 #     try:
-#         response = requests.get(url, headers=headers)
+#         response = requests.get(url, headers=headers, timeout=5)
 #         response.raise_for_status()
         
 #         soup = BeautifulSoup(response.text, "html.parser")
@@ -2579,9 +2532,6 @@ def chat():
 
 
 from flask import Flask, render_template, request, jsonify
-import tesserocr
-from PIL import Image, ImageOps, ImageFilter
-import pypdfium2 as pdfium
 import os
 import re
 import subprocess
@@ -2589,7 +2539,10 @@ from io import BytesIO
 
 
 def read_ocr_image(image):
+    import tesserocr
     data_dir = os.getenv("TESSDATA_PREFIX") or str(ROOT / "models" / "tessdata")
+    if not Path(data_dir, "eng.traineddata").exists():
+        data_dir = tesserocr.get_languages()[0]
     with tesserocr.PyTessBaseAPI(path=data_dir, lang="eng", psm=tesserocr.PSM.SINGLE_BLOCK) as engine:
         engine.SetImage(preprocess_image(image))
         return clean_ocr_text(engine.GetUTF8Text())
@@ -2598,6 +2551,7 @@ def read_ocr_image(image):
 def preprocess_image(img):
     """Preprocess image by converting to grayscale, enhancing contrast, and sharpening."""
     try:
+        from PIL import ImageOps, ImageFilter
         img = img.convert("L")  # Grayscale
         img = ImageOps.autocontrast(img)  # Enhance contrast
         img = img.filter(ImageFilter.SHARPEN)  # Sharpen
@@ -2654,6 +2608,7 @@ def ocrchatmodel():
     
     try:
         if file.filename.lower().endswith('.pdf'):
+            import pypdfium2 as pdfium
             pages = []
             with pdfium.PdfDocument(file.read()) as document:
                 for page in document:
@@ -2667,6 +2622,7 @@ def ocrchatmodel():
                         page.close()
             cleaned_text = "\n".join(pages).strip()
         else:
+            from PIL import Image
             with Image.open(file.stream) as image:
                 cleaned_text = read_ocr_image(image)
 
@@ -2696,7 +2652,7 @@ def chatmodel():
         
         user_input = data['message']
         if not shutil.which("ollama"):
-            return jsonify({"response": "The local Ollama model is unavailable on this deployment."}), 503
+            return chat()
         model_response = get_model_response(user_input)
         
         return jsonify({"response": model_response})
@@ -2718,7 +2674,7 @@ from bs4 import BeautifulSoup
 
 @app.route('/linkedin')
 def indexx():
-    return render_template('linkedin.html')
+    return redirect('https://www.linkedin.com/jobs/search/')
 
 @app.route('/scrapelink', methods=['POST'])
 def scrape_jobs():
@@ -2732,7 +2688,7 @@ def scrape_jobs():
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
     }
     
-    response = requests.get(url, headers=headers)
+    response = requests.get(url, headers=headers, timeout=5)
     if response.status_code != 200:
         return jsonify({'success': False, 'error': 'Failed to fetch data from LinkedIn'}), 500
     
@@ -2769,60 +2725,42 @@ def scrape_jobs():
 
 BASE_URL = "https://www.freejobalert.com"
 
-@app.route('/api/districts')
+DISTRICTS = "Anantnag Bandipora Baramulla Budgam Doda Ganderbal Jammu Kargil Kathua Kishtwar Kulgam Kupwara Leh Poonch Pulwama Rajouri Ramban Reasi Samba Shopian Srinagar Udhampur".split()
+
+@app.get('/api/districts')
 def get_districts():
-    try:
-        url = f"{BASE_URL}/jk-government-jobs/"
-        response = requests.get(url)
-        response.raise_for_status()
-        
-        soup = BeautifulSoup(response.text, 'html.parser')
-        table = soup.find('table', class_='table table-hover table-fixed dstable')
-        
-        districts = []
-        if table:
-            rows = table.find_all('tr')
-            for row in rows:
-                cells = row.find_all('td')
-                for cell in cells:
-                    link = cell.find('a')
-                    if link:
-                        district_name = link.text.strip()
-                        district_url = link['href']
-                        style = link.get('style', '')
-                        color_match = re.search(r'background-color:\s*(#[0-9a-fA-F]+|\w+)', style)
-                        color = color_match.group(1) if color_match else None
-                        
-                        districts.append({
-                            'name': district_name,
-                            'url': urljoin(BASE_URL, district_url),
-                            'color': color
-                        })
-        
-        return jsonify({
-            'success': True,
-            'districts': districts,
-            'count': len(districts)
-        })
-    
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+    districts = [
+        {"name": name, "url": f"{BASE_URL}/search-jobs/jobs-in-{name.lower()}/", "color": None}
+        for name in DISTRICTS
+    ]
+    return jsonify(success=True, districts=districts, count=len(districts))
+
 
 @app.route('/api/jobs/<district>')
 def get_district_jobs(district):
     try:
         url = f"{BASE_URL}/search-jobs/jobs-in-{district.lower()}/"
-        response = requests.get(url)
+        response = requests.get(url, timeout=(10, 12))
         response.raise_for_status()
         
         soup = BeautifulSoup(response.text, 'html.parser')
         content_div = soup.find('div', class_='entry-content')
         
         jobs = []
-        if content_div:
+        table = content_div.select_one(":scope > table.fja-jobs-tbl") if content_div else None
+        if table:
+            for row in table.select("tr"):
+                employer = row.select_one(".c-comp")
+                detail = row.select_one(".c-more a[href]")
+                if not employer or not detail:
+                    continue
+                jobs.append({
+                    "organization": employer.get_text(strip=True),
+                    "apply_url": urljoin(url, detail["href"]),
+                    "details": {cell["data-label"]: cell.get_text(" ", strip=True)
+                                for cell in row.select("td[data-label]")},
+                })
+        elif content_div:
             org_tabs = content_div.find_all('div', class_='org_tab')
             
             for tab in org_tabs:

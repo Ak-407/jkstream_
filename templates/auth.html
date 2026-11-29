@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% block title %}{{ heading }} · JK Stream{% endblock %}
+{% block content %}<div class="narrow panel"><h1>{{ heading }}</h1>{% if error %}<p role="alert" class="notice">{{ error }}</p>{% endif %}
+{% if accounts_enabled %}<form method="post" class="stack">
+<label>{{ 'Username' if signup else 'Email or username' }}<input name="username" autocomplete="username" value="{{ request.form.get('username','') }}" required></label>
+{% if signup %}<label>Email<input type="email" name="email" autocomplete="email" value="{{ request.form.get('email','') }}" required></label>{% endif %}
+<label>Password<input type="password" name="password" autocomplete="{{ 'new-password' if signup else 'current-password' }}" required></label>
+<button>{{ heading }}</button></form>
+{% if google_enabled %}<p><a href="/google-login">Continue with Google</a></p>{% endif %}
+<p class="space"><a href="{{ '/login' if signup else '/register' }}">{{ 'Sign in to an existing account' if signup else 'Create an account' }}</a></p>
+{% else %}<p class="notice">Accounts are temporarily unavailable. You can still browse recruitment notices and take mock tests.</p><a href="/">Explore openings</a>{% endif %}</div>{% endblock %}
