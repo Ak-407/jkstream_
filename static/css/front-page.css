@@ -1,0 +1,79 @@
+.jk-main-wrapper { width: min(100%,1220px); padding-inline: clamp(.65rem,2vw,1.3rem); }
+.hero-title { flex-wrap: wrap; gap: .1rem .65rem; }
+.hero-main-card { height: 100%; min-height: 280px; background: linear-gradient(125deg,#144634,#0d2133); }
+.hero-main-card > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-main-overlay { background: linear-gradient(180deg,rgba(8,29,31,.05),rgba(8,21,32,.92)); }
+.hero-main-title { font-size: clamp(1.25rem,2.6vw,2rem); max-width: 35ch; line-height: 1.18; text-wrap: balance; }
+.hero-main-cta a,.hero-main-content > a { font-weight: 650; }
+.hero-side-card { color: inherit; text-decoration: none; align-items: center; }
+.hero-side-card h3,.gk-card h3 { font-size: .96rem; font-weight: 700; line-height: 1.3; }
+.hero-side-card:hover h3,.gk-card a:hover h3 { text-decoration: underline; }
+.ticker-card { flex-flow: row nowrap; align-items: center; }
+.headline-ticker { position: relative; display: flex; min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; }
+.headline-ticker a { color: white; min-width: 100%; flex: 0 0 100%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; scroll-snap-align: start; }
+.ticker-card button { border: 0; background: transparent; color: #fff; min-width: 32px; min-height: 42px; }
+.buttonContainer button { min-height: 44px; }
+#news-tab[aria-selected=true] { background: #167440; color: white; }
+#global-tab[aria-selected=true] { background: #036a98; color: white; }
+.tabPanel:not([hidden]) { display: block; }
+.feed-section { margin-block: 1.4rem 2rem; min-width: 0; scroll-margin-top: 6rem; }
+.section-heading { flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.section-heading h2 { font-size: clamp(1.1rem,1.8vw,1.4rem); }
+.feed-status { font-variant-numeric: tabular-nums; }
+.news-rail { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 2rem) / 3); gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; padding: .25rem .1rem .8rem; }
+.news-rail .jk-card { display: flex; flex-direction: column; min-width: 0; width: auto; height: auto; scroll-snap-align: start; margin: 0; }
+.news-rail h3 { margin-block: .75rem .35rem; font-weight: 750; font-size: 1.06rem; line-height: 1.3; }
+.news-rail p,.gk-card p { font-size: .88rem; line-height: 1.5; color: #475569; }
+.news-rail small { margin-top: auto; color: #566575; }
+.news-rail .btn { align-self: flex-start; margin-top: .6rem; }
+.news-rail .jk-card img { width: 100%; height: 145px; object-fit: contain; }
+.rail-controls { display: flex; gap: .3rem; }
+.rail-controls button { width: 42px; height: 42px; border: 1px solid #c6d9d1; border-radius: 50%; background: #fff; color: #145943; font-size: 1.45rem; line-height: 1; }
+.rail-controls button:disabled { opacity: .4; }
+.gk-card { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .9rem; }
+.gk-card .card { min-width: 0; height: auto; overflow: hidden; }
+.gk-card a { text-decoration: none; color: inherit; }
+.gk-card img { width: 100%; }.gk-card small { font-size: .75rem; color: #516056; }
+.districts-grid { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,125px),1fr)); }
+.districts-grid .btn,.hero-main-content .btn,.jk-card .btn,#search-form .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+#district-back { align-self: flex-start; }
+#districtTitle { margin-top: .8rem; }
+.notification-row { display: block; color: #243348; padding: .75rem .6rem; overflow-wrap: anywhere; }
+.notification-row + .notification-row { border-top: 1px solid #dae5dd; }
+.notification-row h3 { font-size: 1.07rem; font-weight: 700; }.notification-row p { margin-bottom: .4rem; }
+.notification-row:hover:is(a) { color: #075e3e; text-decoration: underline; }
+.retry-link { border: 0; background: none; color: #076045; text-decoration: underline; }
+.chat-container { bottom: max(16px,env(safe-area-inset-bottom)); z-index: 1080; }
+.chat-container .chat-icon { padding: 0; border-radius: 50% !important; animation: none; }
+.chat-box { inset: auto 20px 90px auto; position: fixed; margin: 0; padding: 5px; width: min(365px,calc(100vw - 24px)); height: min(552px,calc(100dvh - 106px)); max-height: none; max-width: none; border: 1px solid #c9d9d6; transform: none; }
+.chat-box:not([open]) { display: none; }
+.chat-box[open] { display: flex; }
+.chat-box::backdrop { background: rgba(15,23,42,.12); }
+.chat-header { height: auto; min-height: auto; flex: 0 0 auto; padding: 1rem 3.8rem .85rem 1rem; }
+.chat-header h3 { font-size: 1.32rem; }
+.chat-intro { margin-top: .65rem; text-align: left; }.chat-intro .aitext { margin-bottom: 0; }
+.chat-header .star { pointer-events: none; opacity: .48; }
+.chat-box .chat-close-btn { display: grid; place-content: center; border-radius: 50% !important; padding: 0; color: #07543f; width: 40px; height: 40px; }
+.chat-prompts { flex: 0 1 auto; overflow-y: auto; gap: 0; padding-inline: .35rem; }
+.chat-prompts button { min-height: 42px; text-align: left; border-bottom: 1px solid #e3e9e7; }
+.chat-messages { min-height: 0; }
+.message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-box .user-message { background: linear-gradient(135deg,#4948ad,#12775c); }
+#chh { display: flex; gap: .4rem; padding: .55rem; }
+#chh input { min-width: 0; }
+#chh button { background: #116a53; color: white; font-weight: 650; }
+@media(max-width: 900px) { .news-rail { grid-auto-columns: calc((100% - 1rem)/2); } }
+@media(max-width: 768px) {
+    .chat-box { inset: 0; width: 100%; height: 100dvh; border-radius: 0; padding-bottom: env(safe-area-inset-bottom); }
+    body:has(.chat-box[open]) { overflow: hidden; }
+    .hero-main-card { min-height: 245px; margin-bottom: 0; }
+    .gk-card { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; }
+}
+@media(max-width: 550px) {
+    .news-rail { grid-auto-columns: 85%; gap: .6rem; }
+    .hero-title span { display: block; }
+    .ticker-card { gap: .2rem; padding-inline: .45rem; }
+    .ticker-label { font-size: .66rem; letter-spacing: .05em; }
+    .hero-side-thumb { width: 72px; height: 56px; }
+    .section-heading small { font-size: .8rem; }
+}

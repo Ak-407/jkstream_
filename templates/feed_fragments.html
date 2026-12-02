@@ -1,0 +1,2 @@
+{% from 'feed_cards.html' import cards %}
+{% for slot in sections %}<template data-slot="{{ slot }}">{{ cards(slot,items) }}</template>{% endfor %}

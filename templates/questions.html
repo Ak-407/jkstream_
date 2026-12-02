@@ -1,6 +1,11 @@
-{% extends 'base.html' %}{% block title %}{{ test_type }} practice · JK Stream{% endblock %}
-{% block content %}<div class="narrow"><a href="/exam">← All tests</a><h1>{{ test_type }} practice</h1>
-<form method="post" class="stack" action="{{ url_for('submit',test_type=test_type) }}">
-{% for q in questions %}<fieldset><legend>Question {{ loop.index }} of {{ questions|length }}</legend><h3>{{ q.question }}</h3>
-{% for option in q.options %}<label class="choice"><input type="radio" name="question_{{ q.id }}" value="{{ option }}" required>{{ option }}</label>{% endfor %}</fieldset>{% endfor %}
-<button>Submit answers</button></form></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{{ test_type }} Mock Test · JK Stream{% endblock %}
+{% block content %}
+<div class="quiz-card"><a href="/exam">← All mock tests</a><h1>{{ test_type }} Mock Test</h1>
+<form id="quiz" action="{{ url_for('submit',test_type=test_type) }}" method="post">
+{% for q in questions %}<fieldset class="quiz-question"><legend tabindex="-1"><small>Question {{ loop.index }} of {{ questions|length }}</small>{{ q.question }}</legend>
+{% for option in q.options %}<label><input type="radio" name="question_{{ q.id }}" value="{{ option }}" required> {{ option }}</label>{% endfor %}</fieldset>{% endfor %}
+<div class="quiz-buttons"><button class="btn btn-secondary" type="button" id="quiz-back" hidden>Back</button><button class="btn btn-primary" type="button" id="quiz-next" hidden>Next</button><button class="btn btn-primary" id="quiz-submit">Submit answers</button></div>
+</form></div>
+{% endblock %}
+{% block scripts %}<script defer src="{{ url_for('static',filename='quiz.js') }}"></script>{% endblock %}

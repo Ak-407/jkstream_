@@ -10,7 +10,7 @@ import os
 import secrets
 import tempfile
 import shutil
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -338,65 +338,29 @@ def scrape_news():
         return []
 
 
-def scrape_articles():
-    urls = [
-        'https://jkalerts.com/category/jammu-kashmir-jobs/govt-jobs-india/'
-    ]
-    
-    headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'}
-    articles_data = []
-    
-    for url in urls:
-        response = requests.get(url, headers=headers, timeout=(10, 12))
-        
-        if response.status_code == 200:
-            soup = BeautifulSoup(response.content, 'html.parser')
-            articles = soup.find_all('article', class_='post')
-            
-            if not articles:
-                continue
-
-            for article in articles:
-                time_tag = article.find('div', class_='post-date-ribbon')
-                time_text = time_tag.get_text() if time_tag else "No date available"
-
-                title_tag = article.find('h2', class_='title')
-                title_text = title_tag.get_text() if title_tag else "No title available"
-
-                info_tag = article.find('div', class_='post-info')
-                info_text = info_tag.get_text() if info_tag else "No information available"
-
-                image_tag = article.find('img', class_='attachment-ribbon-lite-featured size-ribbon-lite-featured wp-post-image')
-                if image_tag:
-                    image_url = image_tag.get('src', image_tag.get('/static/m.png', "No image available"))
-                else:
-                    image_url = '/static/m.png'
-
-
-                content_tag = article.find('div', class_='post-content')
-                content_text = content_tag.get_text() if content_tag else "No content available"
-
-                read_more_tag = article.select_one('.readMore a, h2 a')
-                read_more_url = read_more_tag['href'] if read_more_tag and 'href' in read_more_tag.attrs else "#"
-                read_more_title = read_more_tag['title'] if read_more_tag and 'title' in read_more_tag.attrs else "Read More"
-
-                articles_data.append({
-                    'title': title_text,
-                    'image_url': image_url,
-                    'info': info_text,
-                    'content': content_text,
-                    'date': time_text,
-                    'link': read_more_url,
-                    'read_more_title': read_more_title
-                })
-
-        else:
-            return {'error': f'Failed to retrieve the articles from {url}'}
-
-    if not articles_data:
-        return {'error': 'No articles found from both sources'}
-
-    return articles_data
+def jkalerts_posts(category, *, headlines=False):
+    url = "https://jkalerts.com/category/" + category + "/"
+    response = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=(10, 12))
+    response.raise_for_status()
+    soup = BeautifulSoup(response.content, "html.parser")
+    items = []
+    for post in soup.select("article.post"):
+        title = post.select_one("h2.title a[href], .entry-title a[href]")
+        if not title:
+            continue
+        href = urljoin(url, title["href"])
+        item = {"title": title.get_text(" ", strip=True), "link": href}
+        if not headlines:
+            image = post.select_one("img.wp-post-image, img")
+            image_url = (image.get("data-src") or image.get("src")) if image else None
+            item.update(read_more_url=href, read_more_title=title.get("title") or "Read more",
+                        image_url=urljoin(url, image_url) if image_url else "")
+            for key, selector in (("date", ".post-date-ribbon, time"), ("info", ".post-info"),
+                                  ("content", ".post-content, .entry-summary")):
+                part = post.select_one(selector)
+                item[key] = part.get_text(" ", strip=True) if part else ""
+        items.append(item)
+    return items
 
 
 @app.route('/news-details1')
@@ -556,62 +520,6 @@ def extract_news_details1(soup,url):
 
 
 
-def scrape_articles2():
-    urls = [
-        'https://jkalerts.com/category/jammu-kashmir-jobs/',
-        'https://jkalerts.com/category/jammu-kashmir-news/kashmir-news/'
-    ]
-
-    headers = {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
-    }
-    articles_data2 = []
-
-    for url in urls:
-        response = requests.get(url, headers=headers, timeout=(10, 12))
-
-        if response.status_code == 200:
-            soup = BeautifulSoup(response.content, 'html.parser')
-            articles = soup.find_all('article', class_='post')
-
-            for article in articles:
-                time_tag = article.find('div', class_='post-date-ribbon')
-                time_text = time_tag.get_text() if time_tag else "No date available"
-
-                title_tag = article.find('h2', class_='title')
-                title_text = title_tag.get_text() if title_tag else "No title available"
-
-                info_tag = article.find('div', class_='post-info')
-                info_text = info_tag.get_text() if info_tag else "No information available"
-
-                image_tag = article.find('img', class_='attachment-ribbon-lite-featured size-ribbon-lite-featured wp-post-image')
-                image_url = image_tag['src'] if image_tag and 'src' in image_tag.attrs else "No image available"
-
-                content_tag = article.find('div', class_='post-content')
-                content_text = content_tag.get_text() if content_tag else "No content available"
-
-                read_more_tag = article.find('div', class_='readMore')
-                a_tag = read_more_tag.find('a') if read_more_tag else article.select_one('h2 a')
-                read_more_url = a_tag['href'] if a_tag and 'href' in a_tag.attrs else "#"
-                read_more_title = a_tag['title'] if a_tag and 'title' in a_tag.attrs else "Read More"
-
-                articles_data2.append({
-                    'title': title_text,
-                    'image_url': image_url,
-                    'info': info_text,
-                    'content': content_text,
-                    'date': time_text,
-                    'read_more_url': read_more_url,
-                    'read_more_title': read_more_title
-                })
-        else:
-            print(f'Failed to retrieve articles from {url} — Status code: {response.status_code}')
-
-    if not articles_data2:
-        return {'error': 'No articles found from any URL'}
-
-    return articles_data2
-
 @app.route('/news-details')
 def news_details():
     news_link = request.args.get('news_link')
@@ -768,117 +676,6 @@ def scrape_job_postings():
 
 
 
-def scrape_articles4():
-    urls = [
-        'https://jkalerts.com/category/jammu-kashmir-notifications/'
-    ]
-    
-    headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'}
-    articles_data = []
-    
-    for url in urls:
-        response = requests.get(url, headers=headers, timeout=(10, 12))
-        
-        if response.status_code == 200:
-            soup = BeautifulSoup(response.content, 'html.parser')
-            articles = soup.find_all('article', class_='post')
-            
-            if not articles:
-                continue
-
-            for article in articles:
-
-                title_tag = article.find('h2', class_='title')
-                title_text = title_tag.get_text() if title_tag else "No title available"
-
-                articles_data.append({
-                    'title': title_text,
-                    'link': urljoin(url, title_tag.a.get('href', '')) if title_tag and title_tag.a else url,
-                })
-
-        else:
-            return {'error': f'Failed to retrieve the articles from {url}'}
-
-    if not articles_data:
-        return {'error': 'No articles found from both sources'}
-
-    return articles_data
-
-def scrape_articles44():
-    urls = [
-        'https://jkalerts.com/category/jammu-kashmir-notifications/'
-    ]
-    
-    headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'}
-    articles_data = []
-    
-    for url in urls:
-        response = requests.get(url, headers=headers, timeout=5)
-        
-        if response.status_code == 200:
-            soup = BeautifulSoup(response.content, 'html.parser')
-            articles = soup.find_all('article', class_='post')
-            
-            if not articles:
-                continue
-
-            for article in articles:
-
-                title_tag = article.find('h2', class_='title')
-                title_text = title_tag.get_text() if title_tag else "No title available"
-
-                articles_data.append({
-                    'title': title_text,
-                    'link': urljoin(url, title_tag.a.get('href', '')) if title_tag and title_tag.a else url,
-                })
-
-        else:
-            return {'error': f'Failed to retrieve the articles from {url}'}
-
-    if not articles_data:
-        return {'error': 'No articles found from both sources'}
-
-    return articles_data
-
-def scrape_articles5():
-    urls = [
-        'https://jkalerts.com/category/jammu-kashmir-jobs/jk-jobs-updates/'
-    ]
-    
-    headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'}
-    articles_data = []
-    
-    for url in urls:
-        response = requests.get(url, headers=headers, timeout=(10, 12))
-        
-        if response.status_code == 200:
-            soup = BeautifulSoup(response.content, 'html.parser')
-            articles = soup.find_all('article', class_='post')
-            
-            if not articles:
-                continue
-
-            for article in articles:
-
-                title_tag = article.find('h2', class_='title')
-                title_text = title_tag.get_text() if title_tag else "No title available"
-
-                articles_data.append({
-                    'title': title_text,
-                    'link': urljoin(url, title_tag.a.get('href', '')) if title_tag and title_tag.a else url,
-                })
-
-        else:
-            return {'error': f'Failed to retrieve the articles from {url}'}
-
-    if not articles_data:
-        return {'error': 'No articles found from both sources'}
-
-    return articles_data
-
-
-
-
 def scrape_page(url):
     try:
         response = requests.get(url, timeout=(10, 12))
@@ -900,6 +697,12 @@ def scrape_page(url):
 
 
 
+
+
+def cached_search(payload):
+    response = jsonify(payload)
+    response.headers["Cache-Control"] = "public, max-age=60, s-maxage=300, stale-while-revalidate=900"
+    return response
 
 
 @app.route('/scrape')
@@ -944,7 +747,7 @@ def scrape():
             except Exception as e:
                 print(f"Error processing job element: {str(e)}")
                 continue
-        return jsonify(jobs)
+        return cached_search(jobs)
     return jsonify({'error': 'Failed to retrieve data'}), 500
 
 @app.route('/job-details')
@@ -996,12 +799,17 @@ def feed_snapshots():
 
 @app.route('/')
 def index():
-    username = session.get('username')
-    return render_template('index.html', username=username, districts=DISTRICTS, snapshots=feed_snapshots())
+    snapshots = dict(feed_snapshots())
+    for name, entry in _feed_cache.copy().items():
+        if name in FEED_SECTIONS:
+            snapshots[name] = {"items": entry[1], "updated": entry[2]}
+    return render_template("index.html", districts=DISTRICTS, snapshots=snapshots,
+                           feed_sections=FEED_SECTIONS)
+
 
 @app.route('/improveresume')
 def index3449():
-    return redirect(url_for('handle_resume'))
+    return redirect(url_for('chatmodelshow') + '#resume')
 
 
 @app.route('/index2.html')
@@ -1048,49 +856,111 @@ def post_job():
 
 # Keep successful public feeds warm between requests on the same worker.
 from time import monotonic
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
+from datetime import timezone
 
 _feed_cache = {}
 
 
-def feed_response(items):
+def feed_response(items, updated):
     response = jsonify(items)
+    response.headers["X-Feed-Updated"] = updated
     response.headers["Cache-Control"] = "public, max-age=60, s-maxage=300, stale-while-revalidate=1800"
     return response
 
 
+def read_publisher(source):
+    try:
+        rows = source()
+        return rows if isinstance(rows, list) else []
+    except requests.RequestException:
+        app.logger.info("Publisher request failed for %s", getattr(source, "__name__", source))
+        return []
+
+
 def public_feed(key, *sources):
-    cached_at, items = _feed_cache.get(key, (0, []))
-    if items and monotonic() - cached_at < 300:
-        return feed_response(items)
-    fresh = []
-    for source in sources:
-        try:
-            rows = source()
-            if isinstance(rows, list):
-                fresh.extend(rows)
-        except requests.RequestException:
-            app.logger.info("Feed unavailable: %s", source.__name__)
-    if fresh:
-        _feed_cache[key] = monotonic(), fresh
-        return feed_response(fresh)
-    if items:
-        response = jsonify(items)
-        response.headers["X-Feed-Stale"] = "1"
-        response.headers["Cache-Control"] = "no-store"
-        return response
-    return jsonify({"error": "Source unavailable"}), 502
+    with _feed_locks[key]:
+        cached_at, items, updated = _feed_cache.get(key, (0, [], ""))
+        if items and monotonic() - cached_at < 300:
+            return feed_response(items, updated)
+        if len(sources) == 1:
+            fresh = read_publisher(sources[0])
+        else:
+            with ThreadPoolExecutor(max_workers=len(sources)) as pool:
+                fresh = [item for rows in pool.map(read_publisher, sources) for item in rows]
+        if fresh:
+            updated = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            _feed_cache[key] = monotonic(), fresh, updated
+            return feed_response(fresh, updated)
+        if items:
+            response = jsonify(items)
+            response.headers.update({"X-Feed-Stale": "1", "X-Feed-Updated": updated, "Cache-Control": "no-store"})
+            return response
+        return jsonify({"error": "Source unavailable"}), 502
+
+
+jk_notifications = partial(jkalerts_posts, "jammu-kashmir-notifications", headlines=True)
+FEED_SOURCES = {
+    "news": (partial(jkalerts_posts, "jammu-kashmir-jobs/govt-jobs-india"), scrape_news),
+    "news2": (partial(jkalerts_posts, "jammu-kashmir-jobs"),
+              partial(jkalerts_posts, "jammu-kashmir-news/kashmir-news")),
+    "news3": (scrape_job_postings,), "news4": (jk_notifications,), "news44": (jk_notifications,),
+    "news5": (partial(jkalerts_posts, "jammu-kashmir-jobs/jk-jobs-updates", headlines=True),),
+    "gknews": (gkscrape_news,),
+}
+_feed_locks = {key: Lock() for key in FEED_SOURCES}
+FEED_SECTIONS = {
+    "news": ("hero-main", "hero-side", "news-container"),
+    "news2": ("news-container2",), "news3": ("govtJobsTable",),
+    "news4": ("headlineTicker", "jobNotify"), "news5": ("latestJK",), "gknews": ("exam-bytes",),
+}
+
+
+@lru_cache(maxsize=1)
+def saved_image_urls():
+    path = ROOT / "data" / "feed-images.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+@app.template_filter("feed_image")
+def feed_image(item):
+    source = web_url(item.get("image_url") or item.get("gkimage_url"))
+    filename = saved_image_urls().get(source)
+    return url_for("static", filename=filename) if filename else source or url_for("static", filename="story-fallback.webp")
+
+
+@app.template_filter("web_url")
+def web_url(value):
+    try:
+        parsed = urlparse(value or "")
+        if parsed.scheme in ("https", "http") and parsed.hostname:
+            return value
+    except ValueError:
+        pass
+    return ""
 
 
 @app.get('/api/<feed>')
 def articles_feed(feed):
-    feeds = {
-        'news': (scrape_articles, scrape_news), 'news2': (scrape_articles2,),
-        'news3': (scrape_job_postings,), 'news4': (scrape_articles4,),
-        'news44': (scrape_articles44,), 'news5': (scrape_articles5,),
-    }
-    if feed not in feeds:
+    if feed not in FEED_SOURCES:
         return jsonify({"error": "Unknown feed"}), 404
-    return public_feed(feed, *feeds[feed])
+    return public_feed("news4" if feed == "news44" else feed, *FEED_SOURCES[feed])
+
+
+@app.get("/feeds/<feed>")
+def feed_cards(feed):
+    if feed not in FEED_SECTIONS:
+        return "", 404
+    data = app.make_response(public_feed(feed, *FEED_SOURCES[feed]))
+    if data.status_code != 200:
+        return "", data.status_code
+    html = render_template("feed_fragments.html", sections=FEED_SECTIONS[feed], items=data.get_json())
+    response = app.make_response(html)
+    for key in ("Cache-Control", "X-Feed-Updated", "X-Feed-Stale"):
+        if key in data.headers:
+            response.headers[key] = data.headers[key]
+    return response
 
 
 # if __name__ == '__main__':
@@ -1995,18 +1865,42 @@ def career_answers():
             for pattern in intent["patterns"] if intent.get("responses")}
 
 
+CAREER_INSTRUCTIONS = (
+    "You are StreamChat, JK Stream's career assistant for Jammu and Kashmir. "
+    "Help with jobs, resumes, interviews, study plans and exams. "
+    "Answer directly in the user's language. Redirect unrelated questions briefly. "
+    "For current vacancies or deadlines, direct the user to the publisher or "
+    "the recruitment feed. Never invent live listings."
+)
+
+
+def ask_gemini(message, history, key):
+    model = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
+    contents = [
+        {"role": "model" if turn["role"] == "assistant" else "user",
+         "parts": [{"text": turn["content"]}]}
+        for turn in history
+    ]
+    contents.append({"role": "user", "parts": [{"text": message}]})
+    response = requests.post(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+        headers={"x-goog-api-key": key},
+        json={"system_instruction": {"parts": [{"text": CAREER_INSTRUCTIONS}]},
+              "contents": contents, "generationConfig": {"maxOutputTokens": 1800}},
+        timeout=(10, 28), allow_redirects=False,
+    )
+    response.raise_for_status()
+    candidates = response.json().get("candidates", [])
+    parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
+    return "".join(part.get("text", "") for part in parts if not part.get("thought")).strip()
+
+
 def ask_llm(message, history):
     client = groq_client()
     completion = client.chat.completions.create(
         model=os.getenv("GROQ_MODEL") or "openai/gpt-oss-20b",
         messages=[
-            {"role": "system", "content": (
-                "You are JK Stream's career assistant for Jammu and Kashmir. "
-                "Help with jobs, resumes, interviews, study plans and exams. "
-                "Answer in the user's language. Redirect unrelated questions briefly. "
-                "For current vacancies or deadlines, direct the user to the publisher "
-                "or the site's recruitment feed. Never invent live listings."
-            )},
+            {"role": "system", "content": CAREER_INSTRUCTIONS},
             *history,
             {"role": "user", "content": message},
         ],
@@ -2042,7 +1936,7 @@ bot_name = "Amaan"
 
 def fetch_notifications():
     """Scrapes latest JKPSC notifications"""
-    base_url = "http://www.jkpsc.nic.in/"
+    base_url = "https://jkpsc.nic.in/"
     try:
         response = requests.get(base_url, timeout=7)
         soup = BeautifulSoup(response.content, 'html.parser')
@@ -2051,12 +1945,12 @@ def fetch_notifications():
         for item in soup.select('.notificationnews.myBox li:not([style*="display: none"])'):
             link = item.find('a')
             if link and link.text.strip():
-                text = re.sub(r'\d{2}/\d{2}/\d{4}', '', link.text).strip()
+                text = link.get_text(" ", strip=True)
                 if any(keyword in text.lower() for keyword in ['exam', 'admit', 'result', 'syllabus']):
                     notifications.append({
                         "text": text,
                         "link": urljoin(base_url, link['href']),
-                        "date": datetime.now().strftime("%d/%m/%Y")
+                        "date": None
                     })
 
         return notifications[:5]  # Return top 5 notifications
@@ -2091,7 +1985,7 @@ def fetch_notifications_jkssb():
             notifications.append({
                 "text": text,
                 "link": document_url,
-                "date": datetime.now().strftime("%d/%m/%Y")
+                "date": None
             })
 
         return notifications
@@ -2121,7 +2015,7 @@ def fetch_neet_notifications():
                 notifications.append({
                     "text": text,
                     "link": document_url,
-                    "date": datetime.now().strftime("%d/%m/%Y")
+                    "date": None
                 })
 
         return notifications
@@ -2153,7 +2047,7 @@ def fetch_jee_notifications():
                 notifications.append({
                     "text": text,
                     "link": document_url,
-                    "date": datetime.now().strftime("%d/%m/%Y")
+                    "date": None
                 })
 
         return notifications
@@ -2164,19 +2058,9 @@ def fetch_jee_notifications():
 
 
 def format_notifications(notifications):
-    """Formats notifications into an HTML format with clickable 'Download' links."""
-    response = "Latest official updates\n\n"  # Added HTML tags for bold and line breaks
-    
-    for i, notif in enumerate(notifications[:5], start=1):
-        text = notif['text']
-        date = notif.get('date', 'N/A')
-        link = notif['link']
-        
-        response += f"{i}. {text} ({date})\n{link}\n\n"
-    
-    return response
-
-
+    entries = [f"{i}. {notice['text']}\n{notice['link']}"
+               for i, notice in enumerate(notifications[:5], start=1)]
+    return "Latest official updates\n\n" + "\n\n".join(entries)
 
 
 # @app.route("/chat", methods=["POST"])
@@ -2300,14 +2184,35 @@ def chat():
         and turn.get("role") in ("user", "assistant") and isinstance(turn.get("content"), str)
     ]
     text = message.casefold()
-    sources = {"jkpsc": fetch_notifications, "jkssb": fetch_notifications_jkssb,
-               "neet": fetch_neet_notifications, "jee": fetch_jee_notifications}
-    for exam, source in sources.items():
+    sources = {
+        "jkpsc": (fetch_notifications, "https://jkpsc.nic.in/"),
+        "jkssb": (fetch_notifications_jkssb, "https://jkssb.nic.in/"),
+        "neet": (fetch_neet_notifications, "https://neet.nta.nic.in/"),
+        "jee": (fetch_jee_notifications, "https://jeemain.nta.nic.in/"),
+    }
+    for exam, (source, site) in sources.items():
         if text == exam or (exam in text and re.search(r"\b(notices?|notifications?|updates?)\b", text)):
             notices = source()
             if notices:
                 return jsonify(response=format_notifications(notices), type="exam_updates")
-            return jsonify(response="No live notices could be retrieved. Check the exam authority's website.", type="exam_updates")
+            return jsonify(response=f"I couldn't retrieve the current {exam.upper()} notices. Open the official board: {site}",
+                           type="exam_updates")
+
+    gemini_key = os.getenv("GEMINI_API_KEY")
+    if gemini_key:
+        try:
+            answer = ask_gemini(message, turns, gemini_key)
+            if answer:
+                return jsonify(response=answer, type="ai_answer")
+            return jsonify(error="No answer was returned. Try rephrasing your question."), 422
+        except requests.HTTPError as exc:
+            status = exc.response.status_code
+            app.logger.warning("Gemini request returned HTTP %s", status)
+            if status == 429:
+                return jsonify(error="StreamChat has reached its AI usage limit. Please try again later."), 429
+        except (requests.RequestException, ValueError):
+            app.logger.warning("Gemini did not return a usable response")
+        return jsonify(error="StreamChat could not reach its AI provider. Please try again."), 503
 
     if groq_client() is not None:
         from groq import APIError, RateLimitError
@@ -2732,7 +2637,7 @@ def get_district_jobs(district):
                 
                 jobs.append(job_info)
         
-        return jsonify({
+        return cached_search({
             'success': True,
             'district': district.capitalize(),
             'jobs': jobs,

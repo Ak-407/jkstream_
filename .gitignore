@@ -8,3 +8,7 @@ githubsetting.py.txt
 /public/static/
 /models/encoder/
 /models/tessdata/
+
+# Build-time cache of publisher thumbnails
+/static/feed-thumbs/
+/data/feed-images.json

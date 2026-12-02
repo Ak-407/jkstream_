@@ -1,2 +1,7 @@
-{% extends 'base.html' %}{% block title %}Test result · JK Stream{% endblock %}
-{% block content %}<div class="panel narrow"><p>{{ test_type }} practice</p><h1>{{ score }} / {{ total }}</h1><p>Correct answers</p><div class="actions"><a class="button" href="{{ url_for('test',test_type=test_type) }}">Try again</a><a href="/exam">Choose another test</a></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{{ test_type }} Result · JK Stream{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/result.css') }}">{% endblock %}
+{% block content %}<div class="result-wrapper"><div class="result-card"><h1>{{ test_type }} Test Result</h1>
+<div class="score-big {{ 'text-danger' if score * 2 < total else 'text-success' }}">{{ score }}/{{ total }}</div>
+<p class="result-label">Correct answers</p><a class="home-btn d-inline-block" href="{{ url_for('test',test_type=test_type) }}">Try again</a>
+<div class="mt-3"><a href="/exam">Choose a mock test</a> · <a href="/">Go to homepage</a></div></div></div>{% endblock %}

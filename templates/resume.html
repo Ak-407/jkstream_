@@ -1,7 +1,60 @@
-{% extends 'base.html' %}{% block title %}Resume matching · JK Stream{% endblock %}
-{% block content %}<div class="narrow"><h1>Resume matching</h1><p>Upload a text-based resume to see matching roles and the skills they share.</p>
-{% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
-<form method="post" enctype="multipart/form-data" class="panel stack"><label>Resume file (PDF, DOCX or TXT)<input type="file" name="resume" accept=".pdf,.docx,.txt" required></label><button>Find matching roles</button></form>
-{% if resume_text %}<section class="panel"><h2>Resume review</h2>{% if category %}<p>Category · {{ category }}</p>{% endif %}<p>Detected skills · {{ skills|join(', ') or 'None found' }}</p><p>Experience · {{ experience|join(', ') or 'None found' }}</p>
-<p>Keyword coverage for Python, machine learning and data science · {{ ats_score_keywords }}%</p><details><summary>Extracted resume text</summary><p class="transcript">{{ resume_text }}</p></details></section>
-<section><h2>Matching roles</h2>{% for m in ai_matches %}<article class="panel"><small>{{ m.score }}% match</small><h3>{{ m.title }}</h3><p>{{ m.description }}</p>{% if m.matching_skills %}<p>Shared skills · {{ m.matching_skills|join(', ') }}</p>{% endif %}</article>{% else %}<p>No matching roles were found in the job index.</p>{% endfor %}</section>{% endif %}</div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Resume analysis · JK Stream{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/resume.css') }}">{% endblock %}
+{% block content %}
+<div class="ats-wrapper">
+
+    <h1 class="section-title">Resume Category & ATS Analysis</h1>
+    <p class="text-center text-muted">Upload resume to get scores & smart job matches.</p>
+
+    {% if error %}
+    <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+
+    <!-- Upload Form -->
+    <form action="/resume" method="POST" enctype="multipart/form-data">
+        <label class="form-label fw-bold" for="resume">Upload Resume (PDF / DOCX / TXT)</label>
+        <input type="file" class="form-control mb-3" id="resume" name="resume" accept=".pdf,.docx,.txt" required>
+        <button type="submit" class="upload-btn">Analyze Resume</button>
+    </form>
+
+    {% if resume_text %}
+    <hr>
+
+    {% if category %}
+    <h4 class="text-center fw-bold">Prediction Result</h4>
+    <p class="text-center bg-danger-subtle p-2 rounded-3">
+        Predicted Category: <strong class="text-danger">{{ category }}</strong>
+    </p>
+
+    {% endif %}
+
+    <div class="score-box"><h3>Keyword-based ATS score</h3><p class="fs-5 fw-bold">{{ ats_score_keywords }}%</p><small>Keyword coverage for Python, machine learning and data science.</small></div><hr>
+<!-- AI MATCHES -->
+{% if ai_matches %}
+<div class="ats-wrapper" style="max-width:900px;">
+    <h4 class="fw-bold">Top AI Job Matches</h4>
+    <ul>
+        {% for m in ai_matches %}
+        <li class="mb-2">
+            <strong>{{ m.title }}</strong> — Score: {{ m.score }}%<br>
+            <small>{{ m.description }}</small><br>
+            {% if m.matching_skills %}
+            <small>Matched skills: {{ m.matching_skills|join(', ') }}</small>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<h4 class="fw-bold">Extracted Information</h4>
+    <p><strong>Experience:</strong> {{ experience|join(", ") if experience else "Not Found" }}</p>
+    <p><strong>Skills:</strong> {{ skills|join(", ") if skills else "Not Found" }}</p>
+
+    <h5 class="fw-bold mt-3">Extracted Resume Text</h5>
+    <textarea aria-label="Extracted resume text" rows="10" readonly>{{ resume_text }}</textarea>
+    {% endif %}
+<a class="resume-btn d-inline-block" href="/improveresume">Improve Resume</a>
+</div>
+{% endblock %}

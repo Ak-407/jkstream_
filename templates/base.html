@@ -1,22 +1,44 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}JK Stream · Jobs and exams{% endblock %}</title>
-  <link rel="preload" href="{{ url_for('static',filename='fonts/dm-sans-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>{% block title %}JK Stream – Jobs, News &amp; Updates{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='logo.webp') }}">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ url_for('static', filename='fonts/exo-2.woff2') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='vendor/bootstrap.min.css') }}">
+  {% block styles %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static',filename='css/jk-shell.css') }}">
+  <script defer src="{{ url_for('static',filename='navigation.js') }}"></script>
 </head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><div class="wrap mast">
-  <a class="brand" href="/" aria-label="JK Stream home"><b>jk</b>Stream</a>
-  <nav aria-label="Main navigation">
-    {% for path,name,sections in [('/','Explore',['index']),('/job-posting','Job board',['index5','index6']),('/exam','Mock tests',['indexexam','test','submit']),('/resume','Resume',['handle_resume']),('/chatmodel','Assistant',['chatmodelshow'])] %}
-      <a href="{{ path }}" {% if request.endpoint in sections %}aria-current="page"{% endif %}>{{ name }}</a>
-    {% endfor %}
-  </nav>
-  {% if session.username %}<a class="account" href="/logout">Sign out</a>{% else %}<a class="account" href="/login">Sign in <span aria-hidden="true">↗</span></a>{% endif %}
-</div></header>
-<main class="wrap" id="main">{% block content %}{% endblock %}</main>
-<footer><div class="wrap"><strong>JK Stream</strong><span>Jobs and exams in Jammu &amp; Kashmir</span></div></footer>
+<body class="page-{{ request.endpoint }}">
+<a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
+{% set links = [('/','Home','','index'),('/exam','Mock Test','Practice','indexexam test submit'),('/resume','Resume','Tools','handle_resume'),('/chatmodel','Ask Me','🤖','chatmodelshow'),('/job-posting','Post a Job','💼','index5 index6')] %}
+{% macro nav_links() -%}
+  {% for path, label, suffix, endpoints in links %}
+  <a href="{{ path }}"{% if request.endpoint in endpoints.split() %} class="active" aria-current="page"{% endif %}>{{ label }}{% if suffix %} <span>{{ suffix }}</span>{% endif %}</a>
+  {% endfor %}
+{%- endmacro %}
+<header class="jk-navbar-wrapper">
+  <div class="headernav">
+    <a class="logonav" href="/"><img src="{{ url_for('static',filename='logo.webp') }}" width="46" height="46" alt=""><span>JK STREAM<span class="dot"></span></span></a>
+    <nav class="navbarnav" aria-label="Main navigation">{{ nav_links() }}</nav>
+    <div class="auth-area">
+      {% if request.endpoint == "chatmodelshow" %}<button type="button" id="chat-theme" class="btn btn-sm btn-pill btn-login" aria-label="Dark appearance" aria-pressed="false">◐</button>{% endif %}
+      {% if session.username %}<span class="welcome-chip">{{ session.username.split('@')[0] }}</span><a class="btn btn-sm btn-login btn-pill" href="/logout">Logout</a>
+      {% else %}<a class="btn btn-sm btn-login btn-pill" href="/login">Login</a><a class="btn btn-sm btn-register btn-pill" href="/register">Register</a>{% endif %}
+      <button type="button" class="btn btn-dark btn-pill mobile-menu-btn" id="menuBtn" aria-controls="overlay" aria-expanded="false" aria-label="Open navigation">☰</button>
+    </div>
+  </div>
+</header>
+<dialog class="overlay" id="overlay" aria-label="Navigation"><nav class="overlay-content" aria-label="Mobile navigation">{{ nav_links() }}
+  {% if not session.username %}<a href="/register" class="menu-register">Register</a>{% endif %}
+  <button type="button" class="close-btn" id="closeMenu">Close menu</button>
+</nav></dialog>
+<main id="main">{% block content %}{% endblock %}</main>
+<footer class="jk-footer mt-4"><div class="container"><div class="row gy-3">
+  <div class="col-md-6"><div class="footer-logo mb-2">JK <span>STREAM</span></div><p>Jobs, exams and news from J&amp;K and across the globe.</p></div>
+  <div class="col-6 col-md-3"><div class="footer-title">Quick links</div><ul class="list-unstyled"><li><a href="/">Home</a></li><li><a href="/exam">Mock Tests</a></li><li><a href="/resume">Resume Tools</a></li></ul></div>
+  <div class="col-6 col-md-3"><div class="footer-title">Jobs &amp; support</div><ul class="list-unstyled"><li><a href="/#sportsSection">District openings</a></li><li><a href="/job-posting">Community job board</a></li><li><a href="/chatmodel">Ask StreamChat</a></li></ul></div>
+</div></div></footer>
+{% block scripts %}{% endblock %}
 </body></html>

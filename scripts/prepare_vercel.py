@@ -42,7 +42,7 @@ if __name__ == "__main__":
     # A publisher outage must not block deployment. The checked-in snapshot is usable offline.
     try:
         subprocess.run([sys.executable, str(ROOT / "scripts" / "refresh_feeds.py")],
-                       check=True, timeout=45)
+                       check=True, timeout=65)
     except (subprocess.SubprocessError, OSError):
         print("Using the existing feed snapshots.")
     shutil.copytree(ROOT / "static", ROOT / "public" / "static", dirs_exist_ok=True)

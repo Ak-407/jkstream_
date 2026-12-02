@@ -1,7 +1,65 @@
-{% extends 'base.html' %}{% block title %}Post a job · JK Stream{% endblock %}
-{% block content %}<div class="narrow"><a href="/job-posting">← Job board</a><h1>Post a job</h1>
-{% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
-{% if accounts_enabled %}<form action="/postjob" method="post" class="panel stack"><label>Employment type<select name="job_type">{% for t in ['Full-time','Part-time'] %}<option {% if request.form.job_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
-{% for key,label,limit in [('title','Job title',100),('job_location','Location',100),('functional_area','Industry',100),('experience','Experience',50),('salary','Salary',50),('eligibility','Eligibility',100),('detail','Job description',100),('skills','Skills',none)] %}
-<label>{{ label }}{% if key in ['detail','skills'] %}<textarea name="{{ key }}" rows="3" {% if limit %}maxlength="{{ limit }}"{% endif %} required>{{ request.form.get(key,'') }}</textarea>{% else %}<input name="{{ key }}" maxlength="{{ limit }}" value="{{ request.form.get(key,'') }}" required>{% endif %}</label>{% endfor %}
-<button>Publish job</button></form>{% else %}<p class="notice">Job submissions are temporarily unavailable.</p>{% endif %}</div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Post a job · JK Stream{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/jobform.css') }}">{% endblock %}
+{% block content %}
+<div class="form-container">
+    <h1>Post a New Job</h1>
+    {% if error %}<p role="alert" class="alert alert-danger">{{ error }}</p>{% endif %}
+    {% if accounts_enabled %}
+
+    <form method="POST" action="/postjob">
+
+        <div class="mb-3">
+            <label for="job_type" class="form-label">Job Type</label>
+            <select id="job_type" name="job_type" class="form-select">
+                <option>Full-time</option>
+                <option {% if request.form.job_type == 'Part-time' %}selected{% endif %}>Part-time</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label for="title" class="form-label">Job Title</label>
+            <input id="title" name="title" maxlength="100" value="{{ request.form.get('title','') }}" type="text" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="job_location" class="form-label">Job Location</label>
+            <input id="job_location" name="job_location" maxlength="100" value="{{ request.form.get('job_location','') }}" type="text" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="experience" class="form-label">Experience</label>
+            <input id="experience" name="experience" maxlength="50" value="{{ request.form.get('experience','') }}" type="text" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="salary" class="form-label">Salary (₹ / month)</label>
+            <input id="salary" name="salary" maxlength="50" value="{{ request.form.get('salary','') }}" type="text" class="form-control" placeholder="₹" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="eligibility" class="form-label">Eligibility</label>
+            <input id="eligibility" name="eligibility" maxlength="100" value="{{ request.form.get('eligibility','') }}" type="text" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="functional_area" class="form-label">Industry Type</label>
+            <input id="functional_area" name="functional_area" maxlength="100" value="{{ request.form.get('functional_area','') }}" type="text" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="detail" class="form-label">Job Details</label>
+            <textarea id="detail" name="detail" maxlength="100" class="form-control" rows="3" required>{{ request.form.get('detail','') }}</textarea>
+        </div>
+
+        <div class="mb-3">
+            <label for="skills" class="form-label">Skills (comma separated)</label>
+            <input id="skills" name="skills" value="{{ request.form.get('skills','') }}" type="text" class="form-control" required>
+        </div>
+
+        <button class="submit-btn">Submit Job</button>
+
+    </form>
+    {% else %}<p class="alert alert-warning">Job submissions are temporarily unavailable.</p><a href="/#jobsSection">Browse recruitment notices</a>{% endif %}
+</div>
+{% endblock %}

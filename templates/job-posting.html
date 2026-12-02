@@ -1,6 +1,10 @@
-{% extends 'base.html' %}{% block title %}Community job board · JK Stream{% endblock %}
-{% block content %}<h1>Community job board</h1><p>Openings shared by employers and the JK Stream community.</p>
-{% if accounts_enabled %}<a class="button" href="/jobform">Post a job</a>{% else %}<p class="notice">Community listings are temporarily unavailable. <a href="/#updates">Browse recruitment feeds</a>.</p>{% endif %}
-<div class="grid space">{% for job in jobs %}<article class="panel"><small>{{ job.job_location }} · {{ job.job_type }}</small><h2>{{ job.title }}</h2><p>{{ job.functional_area }} · {{ job.salary }}</p><details><summary>Job details</summary>
-<p>{{ job.detail }}</p><p>Experience · {{ job.experience }}</p><p>Eligibility · {{ job.eligibility }}</p><p>Skills · {{ job.skills }}</p></details></article>
-{% else %}{% if accounts_enabled %}<p class="panel">There are no community job posts yet. <a href="/#updates">Explore recruitment notices</a>.</p>{% endif %}{% endfor %}</div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Jobs · JK Stream{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/jobpostingstyle.css') }}">{% endblock %}
+{% block content %}<section class="jobs"><div class="jobs-heading"><h1 class="jobs-title">Jobs</h1>{% if accounts_enabled %}<a class="btn btn-danger btn-pill" href="/jobform">Post a job</a>{% endif %}</div>
+<p class="jobs-description">Find a job you love. <a href="/chatmodel">Ask about your career interests.</a></p>
+<div class="jobs-cards">{% for job in jobs %}<article class="job">
+<h2 class="job-title">{{ job.title }}</h2><p class="job-functional-area">{{ job.functional_area }}</p><ul class="job-details">
+{% for label,item in [('Location',job.job_location),('Type',job.job_type),('Experience',job.experience),('Salary',job.salary),('Eligibility',job.eligibility),('Skills',job.skills)] %}<li><strong>{{ label }}</strong> · {{ item }}</li>{% endfor %}</ul>
+<details><summary class="btn btn-success btn-pill">Read more</summary><p>{{ job.detail }}</p></details></article>
+{% else %}<p class="alert alert-light">{{ 'No community jobs have been posted yet.' if accounts_enabled else 'Community listings are temporarily unavailable.' }} <a href="/#jobsSection">Browse recruitment notices</a>.</p>{% endfor %}</div></section>{% endblock %}

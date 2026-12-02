@@ -1,3 +1,12 @@
-{% extends 'base.html' %}{% block title %}Mock tests · JK Stream{% endblock %}
-{% block content %}<h1>Mock tests</h1><p>Choose your exam to start a practice test.</p><div class="grid space">
-{% for name, questions in exams.items() %}<article class="panel"><small>{{ questions|length }} questions</small><h2><a href="{{ url_for('test', test_type=name) }}">{{ name }}</a></h2></article>{% endfor %}</div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Mock Tests · JK Stream{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/selectexam.css') }}">{% endblock %}
+{% block content %}
+<h1 class="title">Welcome to Mock Test</h1>
+<ol class="articles">{% for name, questions in exams.items() %}
+  <li class="articles__article" style="--animation-order:{{ loop.index }}"><a class="articles__link" href="{{ url_for('test',test_type=name) }}">
+    {% for side in ['lhs','rhs'] %}<div class="articles__content articles__content--{{ side }}"{% if side == 'rhs' %} aria-hidden="true"{% endif %}>
+      <h2 class="articles__title">{{ name }} Mock Test</h2><div class="articles__footer"><span>Practice</span><span>{{ questions|length }} questions</span></div>
+    </div>{% endfor %}
+  </a></li>{% endfor %}
+</ol>{% endblock %}

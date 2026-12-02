@@ -1,2 +1,36 @@
-{% extends 'base.html' %}{% block title %}{{ job_info.title }} · JK Stream{% endblock %}
-{% block content %}<article class="narrow panel"><a href="/">← Explore jobs</a><h1>{{ job_info.title }}</h1><p>{{ job_info.location }}</p><h2>Qualifications</h2><ul>{% for q in job_info.qualifications %}<li>{{ q }}</li>{% endfor %}</ul><h2>Description</h2><p>{{ job_info.description }}</p>{% if job_info.apply_url %}<a class="button" href="{{ job_info.apply_url }}">Apply on Google Careers</a>{% endif %}</article>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{{ job_info.title }} · JK Stream{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/index2.css') }}">{% endblock %}
+{% block content %}
+<div class="job-wrapper">
+    <div class="job-card">
+
+        <h1>{{ job_info.title }}</h1>
+
+        <div class="job-meta">
+
+            <strong>Location:</strong> {{ job_info.location }}
+        </div>
+
+        <h2 class="job-section-title">Qualifications</h2>
+        <ul>
+            {% for q in job_info.qualifications %}
+            <li>{{ q }}</li>
+            {% endfor %}
+        </ul>
+
+        <h2 class="job-section-title">Job Description</h2>
+        <p class="desc-box">{{ job_info.description }}</p>
+
+        <a href="/" class="back-btn">
+             Back to Job Listings
+        </a>
+        <br>
+
+        {% if job_info.apply_url|web_url %}<a href="{{ job_info.apply_url|web_url }}" class="apply-btn" target="_blank" rel="noopener noreferrer">
+            Apply Now
+        </a>{% endif %}
+
+    </div>
+</div>
+{% endblock %}
