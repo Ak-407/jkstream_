@@ -16,6 +16,42 @@ body { font-family: 'Exo 2', system-ui, sans-serif; }
     border-bottom: 1px solid rgba(148, 163, 184, 0.35);
 }
 
+#loading-bar {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    width: 100%;
+    height: 3px;
+    background: transparent;
+    opacity: 0;
+    pointer-events: none;
+    transition: none;
+}
+
+.page-index #loading-bar { height: 10px; }
+
+#loading-bar[data-state]::before {
+    content: "";
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #22c55e, #0ea5e9);
+    transform-origin: left;
+    animation: navbar-line-fill .4s ease-out both;
+}
+
+#loading-bar[data-state="loading"] { opacity: 1; }
+#loading-bar[data-state="finishing"] { animation: navbar-line-fade .18s ease .45s both; }
+
+@keyframes navbar-line-fill {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+
+@keyframes navbar-line-fade {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
 .headernav {
     max-width: 1220px;
     margin: 0 auto;
@@ -68,7 +104,8 @@ body { font-family: 'Exo 2', system-ui, sans-serif; }
     transition: all 0.16s ease-out;
 }
 
-.navbarnav a::after {
+.navbarnav a::after,
+.overlay-content a::after {
     content: "";
     position: absolute;
     inset: auto 10px -3px 10px;
@@ -85,7 +122,10 @@ body { font-family: 'Exo 2', system-ui, sans-serif; }
 }
 
 .navbarnav a:hover::after,
-.navbarnav a.active::after {
+.navbarnav a:focus-visible::after,
+.navbarnav a.active::after,
+.overlay-content a:focus-visible::after,
+.overlay-content a.active::after {
     opacity: 1;
     transform: translateY(0);
 }
@@ -165,12 +205,15 @@ body { font-family: 'Exo 2', system-ui, sans-serif; }
 }
 
 .overlay-content a {
+    position: relative;
     color: #f9fafb;
     font-size: 1.4rem;
     padding: 8px 0;
     text-decoration: none;
     font-weight: 600;
 }
+
+.overlay-content a::after { inset: auto 0 0; }
 
 .overlay-content a span {
     font-size: 0.75rem;
@@ -266,6 +309,7 @@ body:has(.overlay[open]) { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    #loading-bar[data-state]::before { animation: none; }
 }
 .auth-header h1,.form-container h1 { font-size: 1.65rem; font-weight: 750; }
 .auth-area .btn-login,.auth-area .btn-register { width: auto; }

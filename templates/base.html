@@ -19,6 +19,7 @@
   {% endfor %}
 {%- endmacro %}
 <header class="jk-navbar-wrapper">
+  <div id="loading-bar" data-state="finishing" aria-hidden="true"></div>
   <div class="headernav">
     <a class="logonav" href="/"><img src="{{ url_for('static',filename='logo.webp') }}" width="46" height="46" alt=""><span>JK STREAM<span class="dot"></span></span></a>
     <nav class="navbarnav" aria-label="Main navigation">{{ nav_links() }}</nav>
