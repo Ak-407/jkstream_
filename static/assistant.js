@@ -1,4 +1,5 @@
 const question = document.querySelector('#question');
+const history = [];
 const messages = document.querySelector('#messages');
 async function submitForm(form, url, options, output, display) {
   const button = form.querySelector('button');
@@ -25,8 +26,12 @@ document.querySelector('#chat-form').onsubmit = async event => {
   messages.append(heading, reply);
   question.value = '';
   await submitForm(event.currentTarget, '/chatmodel', {
-    headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message: text})
-  }, reply, data => data.response);
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message: text, history: history.slice(-6)})
+  }, reply, data => {
+    history.push({role: 'user', content: text}, {role: 'assistant', content: data.response});
+    history.splice(0, Math.max(0, history.length - 6));
+    return data.response;
+  });
 };
 document.querySelector('#ocr-form').onsubmit = event => {
   event.preventDefault();

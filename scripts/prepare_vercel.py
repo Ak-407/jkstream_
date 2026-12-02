@@ -1,6 +1,8 @@
 """Prepare static assets and the portable version of the app's resume encoder."""
 import hashlib
 import shutil
+import subprocess
+import sys
 import time
 from pathlib import Path
 from urllib.request import urlopen
@@ -37,6 +39,12 @@ def download_asset(url, expected, dest):
 
 
 if __name__ == "__main__":
+    # A publisher outage must not block deployment. The checked-in snapshot is usable offline.
+    try:
+        subprocess.run([sys.executable, str(ROOT / "scripts" / "refresh_feeds.py")],
+                       check=True, timeout=45)
+    except (subprocess.SubprocessError, OSError):
+        print("Using the existing feed snapshots.")
     shutil.copytree(ROOT / "static", ROOT / "public" / "static", dirs_exist_ok=True)
     directory = ROOT / "models" / "encoder"
     directory.mkdir(parents=True, exist_ok=True)

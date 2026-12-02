@@ -246,7 +246,7 @@ def gkscrape_news():
     }
 
     try:
-        job_response = requests.get(job_url, headers=headers, timeout=5)
+        job_response = requests.get(job_url, headers=headers, timeout=(10, 12))
         if job_response.status_code == 200:
             job_soup = BeautifulSoup(job_response.content, 'html.parser')
             articles = job_soup.find_all("article")
@@ -298,7 +298,7 @@ def get_gknews():
 def scrape_news():
     url = 'https://www.bing.com/news/search?q=kashmir&qs=n&form=QBNT&sp=-1&lq=0&pq=kashm&sc=10-5&sk=&cvid=0851B772B9E44B47A08030C01F2F8521&ghsh=0&ghacc=0&ghpl='
     headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'}
-    response = requests.get(url, headers=headers, timeout=5)
+    response = requests.get(url, headers=headers, timeout=(10, 12))
 
     if response.status_code == 200:
         soup = BeautifulSoup(response.content, 'html.parser')
@@ -347,7 +347,7 @@ def scrape_articles():
     articles_data = []
     
     for url in urls:
-        response = requests.get(url, headers=headers, timeout=5)
+        response = requests.get(url, headers=headers, timeout=(10, 12))
         
         if response.status_code == 200:
             soup = BeautifulSoup(response.content, 'html.parser')
@@ -568,7 +568,7 @@ def scrape_articles2():
     articles_data2 = []
 
     for url in urls:
-        response = requests.get(url, headers=headers, timeout=5)
+        response = requests.get(url, headers=headers, timeout=(10, 12))
 
         if response.status_code == 200:
             soup = BeautifulSoup(response.content, 'html.parser')
@@ -715,7 +715,7 @@ def scrape_job_postings():
     headers = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
     }
-    response = requests.get(url, headers=headers, timeout=5)
+    response = requests.get(url, headers=headers, timeout=(10, 12))
 
     if response.status_code == 200:
         soup = BeautifulSoup(response.content, 'html.parser')
@@ -777,7 +777,7 @@ def scrape_articles4():
     articles_data = []
     
     for url in urls:
-        response = requests.get(url, headers=headers, timeout=5)
+        response = requests.get(url, headers=headers, timeout=(10, 12))
         
         if response.status_code == 200:
             soup = BeautifulSoup(response.content, 'html.parser')
@@ -849,7 +849,7 @@ def scrape_articles5():
     articles_data = []
     
     for url in urls:
-        response = requests.get(url, headers=headers, timeout=5)
+        response = requests.get(url, headers=headers, timeout=(10, 12))
         
         if response.status_code == 200:
             soup = BeautifulSoup(response.content, 'html.parser')
@@ -988,10 +988,16 @@ def extract_job_details(soup):
         return None
 
 
+@lru_cache(maxsize=1)
+def feed_snapshots():
+    path = ROOT / "data" / "feeds.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
 @app.route('/')
 def index():
     username = session.get('username')
-    return render_template('index.html', username=username, districts=DISTRICTS)
+    return render_template('index.html', username=username, districts=DISTRICTS, snapshots=feed_snapshots())
 
 @app.route('/improveresume')
 def index3449():
@@ -1046,10 +1052,16 @@ from time import monotonic
 _feed_cache = {}
 
 
+def feed_response(items):
+    response = jsonify(items)
+    response.headers["Cache-Control"] = "public, max-age=60, s-maxage=300, stale-while-revalidate=1800"
+    return response
+
+
 def public_feed(key, *sources):
     cached_at, items = _feed_cache.get(key, (0, []))
     if items and monotonic() - cached_at < 300:
-        return jsonify(items)
+        return feed_response(items)
     fresh = []
     for source in sources:
         try:
@@ -1060,9 +1072,12 @@ def public_feed(key, *sources):
             app.logger.info("Feed unavailable: %s", source.__name__)
     if fresh:
         _feed_cache[key] = monotonic(), fresh
-        return jsonify(fresh)
+        return feed_response(fresh)
     if items:
-        return jsonify(items)
+        response = jsonify(items)
+        response.headers["X-Feed-Stale"] = "1"
+        response.headers["Cache-Control"] = "no-store"
+        return response
     return jsonify({"error": "Source unavailable"}), 502
 
 
@@ -1980,41 +1995,24 @@ def career_answers():
             for pattern in intent["patterns"] if intent.get("responses")}
 
 
-def ask_llm(user_message: str) -> str:
-    """
-    Sends the user's question to Groq Llama 3.3 70B
-    and returns the AI's answer as plain text.
-    """
+def ask_llm(message, history):
     client = groq_client()
-    if client is None:
-        return "General AI answers are currently unavailable. You can still ask for JKPSC or JKSSB notices, practice in Mock tests, or use Resume to find matching roles."
-    try:
-        completion = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        "You are JKStream AI Assistant. "
-                        "You MUST answer ONLY questions related to: "
-                        "government exams, private jobs, notifications, syllabus, eligibility, results, "
-                        "career guidance, and preparation. "
-                        "If the user asks about ANY other topic, you MUST reply: "
-                        "Amaan has only allowed me to assist you with exam and job related queries.' "
-                        "Never break this rule. "
-                        "Always answer in simple English ."
-                        # "with light Hindi/Urdu mix"
-                    ),
-                },
-                {"role": "user", "content": user_message},
-            ],
-        )
-
-        return completion.choices[0].message.content
-
-    except Exception as e:
-        print("Groq error:", str(e))
-        return "Sorry, error aagaya. Thodi der baad try karna."
+    completion = client.chat.completions.create(
+        model=os.getenv("GROQ_MODEL") or "openai/gpt-oss-20b",
+        messages=[
+            {"role": "system", "content": (
+                "You are JK Stream's career assistant for Jammu and Kashmir. "
+                "Help with jobs, resumes, interviews, study plans and exams. "
+                "Answer in the user's language. Redirect unrelated questions briefly. "
+                "For current vacancies or deadlines, direct the user to the publisher "
+                "or the site's recruitment feed. Never invent live listings."
+            )},
+            *history,
+            {"role": "user", "content": message},
+        ],
+        max_completion_tokens=1800,
+    )
+    return (completion.choices[0].message.content or "").strip()
 
 
 # Disable SSL warnings
@@ -2285,82 +2283,50 @@ def is_exam_or_job_query(msg: str) -> bool:
 
 
 
-@app.route("/chat", methods=["POST"])
+@app.post("/chat")
+@app.post("/chatmodel")
 def chat():
-    try:
-        user_message = request.json.get("message", "").strip()
+    data = request.get_json(silent=True)
+    message = data.get("message") if isinstance(data, dict) else None
+    if not isinstance(message, str) or not 0 < len(message.strip()) <= 10000:
+        return jsonify(error="Enter a question of up to 10,000 characters."), 400
+    message = message.strip()
+    history = data.get("history", [])
+    if not isinstance(history, list):
+        return jsonify(error="Invalid conversation history."), 400
+    turns = [
+        {"role": turn["role"], "content": turn["content"][:3000]}
+        for turn in history[-6:] if isinstance(turn, dict)
+        and turn.get("role") in ("user", "assistant") and isinstance(turn.get("content"), str)
+    ]
+    text = message.casefold()
+    sources = {"jkpsc": fetch_notifications, "jkssb": fetch_notifications_jkssb,
+               "neet": fetch_neet_notifications, "jee": fetch_jee_notifications}
+    for exam, source in sources.items():
+        if text == exam or (exam in text and re.search(r"\b(notices?|notifications?|updates?)\b", text)):
+            notices = source()
+            if notices:
+                return jsonify(response=format_notifications(notices), type="exam_updates")
+            return jsonify(response="No live notices could be retrieved. Check the exam authority's website.", type="exam_updates")
 
-        if not user_message:
-            return jsonify({"response": "Please enter a valid message."})
+    if groq_client() is not None:
+        from groq import APIError, RateLimitError
+        try:
+            answer = ask_llm(message, turns)
+            if answer:
+                return jsonify(response=answer, type="ai_answer")
+        except RateLimitError:
+            return jsonify(error="The assistant is busy. Please try again in a moment."), 429
+        except APIError as exc:
+            app.logger.warning("Groq request failed (%s)", type(exc).__name__)
+        return jsonify(error="The AI provider could not answer. Please try again later."), 503
 
-        user_lower = user_message.lower()
-
-        prepared_answer = career_answers().get(user_lower.strip(" ?!."))
-        if prepared_answer:
-            return jsonify(response=prepared_answer, type="career_guidance")
-
-        # 1️⃣ STOP all unrelated topics BEFORE ANYTHING ELSE
-        if not is_exam_or_job_query(user_lower):
-            return jsonify({
-                "response": "Sorry! Amaan has allowed me to assist only with exam and job-related queries.",
-                "type": "restricted"
-            })
-
-        # 2️⃣ SPECIAL HANDLING (SCRAPING TOOLS)
-
-        if "jkpsc" in user_lower:
-            notifications = fetch_notifications()
-            if notifications:
-                return jsonify({
-                    "response": format_notifications(notifications),
-                    "type": "exam_updates"
-                })
-            return jsonify({
-                "response": "No recent JKPSC updates found.",
-                "type": "exam_updates"
-            })
-
-        if "jkssb" in user_lower:
-            notifications = fetch_notifications_jkssb()
-            if notifications:
-                return jsonify({
-                    "response": format_notifications(notifications),
-                    "type": "exam_updates"
-                })
-            return jsonify({
-                "response": "No recent JKSSB updates found.",
-                "type": "exam_updates"
-            })
-
-        if "neet" in user_lower or "medical" in user_lower:
-            notifications = fetch_neet_notifications()
-            if notifications:
-                return jsonify({
-                    "response": format_notifications(notifications),
-                    "type": "exam_updates"
-                })
-
-        if "jee" in user_lower or "engineering" in user_lower:
-            notifications = fetch_jee_notifications()
-            if notifications:
-                return jsonify({
-                    "response": format_notifications(notifications),
-                    "type": "exam_updates"
-                })
-
-        # 3️⃣ DEFAULT → ASK LLM (ONLY IF TOPIC ALLOWED)
-        ai_answer = ask_llm(user_message)
-        return jsonify({
-            "response": ai_answer,
-            "type": "ai_answer"
-        })
-
-    except Exception as e:
-        print(f"Chat error: {str(e)}")
-        return jsonify({
-            "response": "Service temporarily unavailable. Please try again later.",
-            "type": "error"
-        }), 500
+    prepared = career_answers().get(text.strip(" ?!."))
+    if prepared:
+        return jsonify(response=prepared, type="career_guidance")
+    if shutil.which("ollama"):
+        return jsonify(response=get_model_response(message), type="local_answer")
+    return jsonify(error="Live AI is unavailable. Try “How can I improve my resume?” for built-in guidance."), 503
 
 
 
@@ -2642,29 +2608,6 @@ def ocrchatmodel():
     except Exception as e:
         app.logger.error(f"OCR Processing Error: {str(e)}")
         return jsonify({'error': f'Error processing file: {str(e)}'}), 500
-
-@app.route('/chatmodel', methods=['POST'])
-def chatmodel():
-    try:
-        data = request.get_json()
-        if not data or 'message' not in data:
-            return jsonify({"error": "No message provided"}), 400
-        
-        user_input = data['message']
-        if not shutil.which("ollama"):
-            return chat()
-        model_response = get_model_response(user_input)
-        
-        return jsonify({"response": model_response})
-    
-    except Exception as e:
-        app.logger.error(f"Chat Error: {str(e)}")
-        return jsonify({"error": str(e)}), 500
-
-
-
-
-
 
 from flask import Flask, render_template, request, jsonify
 import requests
