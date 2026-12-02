@@ -1,6 +1,12 @@
-{% extends 'base.html' %}{% block title %}Career assistant · JK Stream{% endblock %}
-{% block content %}<div class="narrow"><h1>Career assistant</h1><p>Ask about an exam or job, or extract text from a recruitment notice.</p>
-<section class="panel"><div id="messages" role="log" aria-live="polite"></div>
-<form id="chat-form" class="stack"><label>Your question<textarea id="question" placeholder="How can I improve my resume?" maxlength="10000" rows="3" required></textarea></label><div class="actions"><button>Send question</button><button id="voice" type="button" hidden>Dictate</button></div></form></section>
-<section class="panel"><h2>Read a notice</h2><form id="ocr-form" class="stack"><label>Image or PDF<input type="file" name="file" accept="image/*,.pdf" required></label><button>Extract text</button></form><p class="transcript" id="extracted" aria-live="polite"></p></section></div>
-<script defer src="{{ url_for('static',filename='assistant.js') }}"></script>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Ask Me · JK Stream{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/chatmodel.css') }}">{% endblock %}
+{% block content %}
+<section class="hero" id="hero"><h1>Your Intelligent AI Companion</h1><p>Ask about jobs, exams, interviews and resume preparation.</p><button class="button" id="start-chat">Start chatting →</button></section>
+<section id="chat-container" class="chat-container" data-chat="/chatmodel" aria-label="Career assistant" hidden>
+  <div class="messages" data-messages role="log" aria-live="polite"><div class="message bot-message"><div class="bubble">Hello! I'm the JK Stream assistant. What are you working on?</div></div></div>
+  <div class="file-upload" id="file-upload"><input type="file" id="file-input" class="visually-hidden" accept="image/*,application/pdf"><label class="file-label" for="file-input">↑ Upload a notice</label><span id="file-status" role="status">Image or PDF</span></div>
+  <form class="input-area" data-chat-form><label class="visually-hidden" for="user-input">Your question</label><textarea data-chat-input id="user-input" class="input-field" rows="1" maxlength="10000" placeholder="Type your message…" required></textarea><button class="button" data-send>Send</button><button type="button" id="voice-btn" class="button" aria-label="Dictate message" hidden>🎤</button></form>
+</section>
+{% endblock %}
+{% block scripts %}<script defer src="{{ url_for('static',filename='assistant.js') }}"></script>{% endblock %}

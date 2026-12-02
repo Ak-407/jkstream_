@@ -1,0 +1,15 @@
+<div class="chat-container" id="streamchat">
+  <button type="button" class="chat-icon" id="chat-launch" aria-label="Open StreamChat" aria-controls="chat-box" aria-expanded="false"></button>
+  <dialog class="chat-box" id="chat-box" aria-labelledby="streamchat-title" data-chat="/chat">
+    <div class="chat-header" id="chat-header">
+      {% for _ in range(8) %}<span class="star" aria-hidden="true">✦</span>{% endfor %}
+      <h3 id="streamchat-title">✨StreamChat</h3><button type="button" class="chat-close-btn" aria-label="Close StreamChat">×</button>
+      <div class="chat-intro"><h4>Hello 👋</h4><p class="aitext">Ask me about government exam notices, jobs, education and internships.</p></div>
+    </div>
+    <div class="chat-prompts" id="chat-prompts">
+      {% for prompt in ["Latest JKPSC notices", "Latest JKSSB updates", "How can I improve my resume?", "Show NEET exam updates", "Recent JEE notifications"] %}<button type="button" class="prompt" data-prompt>{{ prompt }}</button>{% endfor %}
+    </div>
+    <div class="chat-messages" role="log" aria-live="polite" aria-label="Conversation" data-messages></div>
+    <form id="chh" data-chat-form><label class="visually-hidden" for="user-input">Your message</label><input id="user-input" data-chat-input maxlength="10000" placeholder="Type a message…" required autocomplete="off"><button type="submit" data-send>Send</button></form>
+  </dialog>
+</div>

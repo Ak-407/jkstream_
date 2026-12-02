@@ -1,10 +1,14 @@
-{% extends 'base.html' %}{% block title %}{{ heading }} · JK Stream{% endblock %}
-{% block content %}<div class="narrow panel"><h1>{{ heading }}</h1>{% if error %}<p role="alert" class="notice">{{ error }}</p>{% endif %}
-{% if accounts_enabled %}<form method="post" class="stack">
-<label>{{ 'Username' if signup else 'Email or username' }}<input name="username" autocomplete="username" value="{{ request.form.get('username','') }}" required></label>
-{% if signup %}<label>Email<input type="email" name="email" autocomplete="email" value="{{ request.form.get('email','') }}" required></label>{% endif %}
-<label>Password<input type="password" name="password" autocomplete="{{ 'new-password' if signup else 'current-password' }}" required></label>
-<button>{{ heading }}</button></form>
-{% if google_enabled %}<p><a href="/google-login">Continue with Google</a></p>{% endif %}
-<p class="space"><a href="{{ '/login' if signup else '/register' }}">{{ 'Sign in to an existing account' if signup else 'Create an account' }}</a></p>
-{% else %}<p class="notice">Accounts are temporarily unavailable. You can still browse recruitment notices and take mock tests.</p><a href="/">Explore openings</a>{% endif %}</div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{{ heading }} · JK Stream{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/register.css' if signup else 'css/login.css') }}">{% endblock %}
+{% block content %}<div class="auth-wrapper"><div class="auth-card"><div class="auth-header"><h1>{{ 'Create Account' if signup else 'Welcome Back' }}</h1><p class="mb-0">{{ 'Join JK Stream for jobs and news updates' if signup else 'Login to continue to your account' }}</p></div>
+<div class="auth-body">{% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
+{% if accounts_enabled %}<form method="post">
+<div class="mb-3"><label for="username" class="form-label">{{ 'Username' if signup else 'Email or username' }}</label><input id="username" class="form-control" name="username" value="{{ request.form.get('username','') }}" autocomplete="username" required></div>
+{% if signup %}<div class="mb-3"><label for="email" class="form-label">Email address</label><input id="email" class="form-control" type="email" name="email" value="{{ request.form.get('email','') }}" autocomplete="email" required></div>{% endif %}
+<div class="mb-3"><label for="password" class="form-label">Password</label><input id="password" class="form-control" type="password" name="password" autocomplete="{{ 'new-password' if signup else 'current-password' }}" required></div>
+<button type="submit" class="{{ 'btn-register' if signup else 'btn-login' }} mb-2">{{ 'Register now' if signup else 'Sign in' }}</button></form>
+{% if google_enabled %}<div class="divider"><span>Or</span></div><a class="btn google-btn social-btn" href="/google-login">Continue with Google</a>{% endif %}
+<a class="btn social-btn w-100" href="{{ '/login' if signup else '/register' }}">{{ 'Sign in to an existing account' if signup else 'Create new account' }}</a>
+{% else %}<p class="alert alert-warning">Accounts are temporarily unavailable. You can still browse jobs and practice mock tests.</p><a href="/">Back to JK Stream</a>{% endif %}
+</div></div></div>{% endblock %}

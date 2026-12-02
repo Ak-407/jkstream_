@@ -1,3 +1,28 @@
-{% set article = news_info1 %}
-{% extends 'base.html' %}{% block title %}{{ article.title }} · JK Stream{% endblock %}
-{% block content %}<article class="narrow panel"><a href="/#updates">← Latest updates</a><h1>{{ article.title }}</h1><p>{{ article.description }}</p>{% if article.tag %}<p>{{ article.tag }}</p>{% endif %}<a class="button" href="{{ article.url }}">Read original story</a></article>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{{ news_info1.title }} · JK Stream{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/index3.css') }}">{% endblock %}
+{% block content %}
+<div class="news-wrapper">
+    <div class="news-card">
+
+        <h1>{{ news_info1.title }}</h1>
+
+        <p class="news-desc">{{ news_info1.description }}</p>
+
+        <div class="source-box">
+            <strong>Source:</strong>
+            <a href="{{ news_info1.url }}" target="_blank" rel="noopener noreferrer">{{ news_info1.url }}</a>
+        </div>
+
+        <a href="{{ news_info1.url }}" target="_blank" rel="noopener noreferrer" class="tag-link">
+            Tags: {{ news_info1.tag }}
+        </a>
+
+        <br>
+        <a href="/" class="back-btn">
+             Back to Home
+        </a>
+
+    </div>
+</div>
+{% endblock %}

@@ -482,3 +482,9 @@ background-clip: text;
         padding-inline: 10px;
     }
 }
+
+.articles { width: min(1200px,calc(100% - 2rem)); padding: 0; grid-template-columns: repeat(auto-fit,minmax(min(100%,265px),1fr)); gap: 2rem; }
+.articles__article, .articles__article:before { width: 100%; height: 145px; }
+.articles__article { animation-delay: 0s; }
+.articles__article:before { top: -.55rem; left: -.55rem; }
+.title { text-align: center; line-height: 1.15; margin: 2rem auto; font-size: clamp(2rem,5vw,3rem) !important; }

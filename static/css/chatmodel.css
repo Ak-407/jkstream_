@@ -552,3 +552,19 @@ border-radius: 1rem 1rem 1rem 0;
         padding-inline: 10px;
     }
 }
+
+.chat-container { width: min(800px,calc(100% - 1.4rem)); height: min(740px,calc(100dvh - 120px)); min-height: 260px; }
+.bubble { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble a { color: inherit; text-decoration: underline; }
+.file-upload { flex-wrap: wrap; }
+.file-upload input:focus-visible + label { outline: 3px solid #6366f1; outline-offset: 3px; }
+.input-area { grid-template-columns: minmax(0,1fr) auto auto; }
+.input-field { min-width: 0; }
+@media(max-width:540px) {
+    .hero { min-height: 65dvh; padding-inline: 1rem; }
+    .hero h1 { font-size: clamp(1.8rem,8vw,2.35rem); }
+    .input-area,.messages { padding: .75rem; gap: .35rem; }
+    .input-area .button { padding: .65rem; }
+    .bubble { max-width: 90%; padding: .7rem 1rem; }
+    .chat-container { margin: .8rem auto; }
+}
