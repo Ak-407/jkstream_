@@ -356,7 +356,7 @@ def set_visitor_cookie(response):
 
 
 def visitor_cookie(response):
-    full_page = response.mimetype == 'text/html' and request.endpoint not in {'static', 'feed_cards'}
+    full_page = response.mimetype == 'text/html' and request.endpoint not in {'static', 'feed_cards', 'guest_home'}
     if (current_app.config['COMMUNITY_ENABLED'] and full_page and request.method == 'GET'
             and response.status_code == 200 and not browser_id()):
         set_visitor_cookie(response)

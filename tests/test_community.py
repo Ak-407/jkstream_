@@ -105,6 +105,7 @@ class CommunityFlows(unittest.TestCase):
             self.assertEqual(self.client.post('/community/stats').json['visitors'], 2)
 
     def test_first_visit_from_the_static_homepage(self):
+        from app import app as site
         from scripts.prepare_vercel import write_guest_home
 
         output = Path(self.temp.name) / 'guest-home.html'
@@ -114,6 +115,11 @@ class CommunityFlows(unittest.TestCase):
         self.assertIsNotNone(page.select_one('#news-container article a'))
         self.assertIsNotNone(page.select_one('[data-community-stats]'))
         self.assertIsNone(page.select_one('input[name=csrf_token]'))
+        fallback = site.test_client().get('/guest-home.html')
+        self.assertEqual(fallback.status_code, 200)
+        self.assertIn(b'id="news-container"', fallback.data)
+        self.assertNotIn('Set-Cookie', fallback.headers)
+        fallback.close()
         bootstrap = self.client.post('/community/stats')
         self.assertEqual(bootstrap.headers['X-JK-Visit'], 'confirm')
         self.assertEqual(bootstrap.json['visitors'], 0)

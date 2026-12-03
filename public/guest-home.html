@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>JK Stream – Jobs, News &amp; Updates</title>
+  <link rel="icon" href="/static/logo.webp">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/static/fonts/exo-2.woff2">
+  <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/css/index.css"><link rel="stylesheet" href="/static/css/front-page.css">
+  <link rel="stylesheet" href="/static/css/jk-shell.css">
+  <script defer src="/static/navigation.js"></script>
+</head>
+<body class="page-index">
+<a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
+
+
+<header class="jk-navbar-wrapper">
+  <div id="loading-bar" data-state="finishing" aria-hidden="true"></div>
+  <div class="headernav">
+    <a class="logonav" href="/"><img src="/static/logo.webp" width="46" height="46" alt=""><span>JK STREAM<span class="dot"></span></span></a>
+    <nav class="navbarnav" aria-label="Main navigation">
+  <a href="/" class="active" aria-current="page">Home</a>
+
+  <a href="/exam">Mock Test <span>Practice</span></a>
+
+  <a href="/resume">Resume <span>Tools</span></a>
+
+  <a href="/chatmodel">Ask Me <span>🤖</span></a>
+
+  <a href="/jobform">Post a Job <span>💼</span></a>
+  </nav>
+    <div class="auth-area">
+
+      <a class="btn btn-sm btn-login btn-pill" href="/login">Login</a><a class="btn btn-sm btn-register btn-pill" href="/register">Register</a>
+      <button type="button" class="btn btn-dark btn-pill mobile-menu-btn" id="menuBtn" aria-controls="overlay" aria-expanded="false" aria-label="Open navigation">☰</button>
+    </div>
+  </div>
+</header>
+<dialog class="overlay" id="overlay" aria-label="Navigation"><nav class="overlay-content" aria-label="Mobile navigation">
+
+
+  <a href="/" class="active" aria-current="page">Home</a>
+
+  <a href="/exam">Mock Test <span>Practice</span></a>
+
+  <a href="/resume">Resume <span>Tools</span></a>
+
+  <a href="/chatmodel">Ask Me <span>🤖</span></a>
+
+  <a href="/jobform">Post a Job <span>💼</span></a>
+
+  <a href="/register" class="menu-register">Register</a>
+  <button type="button" class="close-btn" id="closeMenu">Close menu</button>
+</nav></dialog>
+<main id="main">
+<div class="jk-main-wrapper">
+
+<div class="chat-container" id="streamchat">
+  <button type="button" class="chat-icon" id="chat-launch" aria-label="Open StreamChat" aria-controls="chat-box" aria-expanded="false"></button>
+  <dialog class="chat-box" id="chat-box" aria-labelledby="streamchat-title" data-chat="/chat">
+    <div class="chat-header" id="chat-header">
+      <span class="star" aria-hidden="true">✦</span><span class="star" aria-hidden="true">✦</span><span class="star" aria-hidden="true">✦</span><span class="star" aria-hidden="true">✦</span><span class="star" aria-hidden="true">✦</span><span class="star" aria-hidden="true">✦</span><span class="star" aria-hidden="true">✦</span><span class="star" aria-hidden="true">✦</span>
+      <h3 id="streamchat-title">✨StreamChat</h3><button type="button" class="chat-close-btn" aria-label="Close StreamChat">×</button>
+      <div class="chat-intro"><h4>Hello 👋</h4><p class="aitext">Ask me about government exam notices, jobs, education and internships.</p></div>
+    </div>
+    <div class="chat-prompts" id="chat-prompts">
+      <button type="button" class="prompt" data-prompt>Latest JKPSC notices</button><button type="button" class="prompt" data-prompt>Latest JKSSB updates</button><button type="button" class="prompt" data-prompt>How can I improve my resume?</button><button type="button" class="prompt" data-prompt>Show NEET exam updates</button><button type="button" class="prompt" data-prompt>Recent JEE notifications</button>
+    </div>
+    <div class="chat-messages" role="log" aria-live="polite" aria-label="Conversation" data-messages></div>
+    <form id="chh" data-chat-form><label class="visually-hidden" for="user-input">Your message</label><input id="user-input" data-chat-input maxlength="10000" placeholder="Type a message…" required autocomplete="off"><button type="submit" data-send>Send</button></form>
+  </dialog>
+</div>
+<section class="hero-shell" id="latestSection">
+  <div class="hero-header"><div class="hero-title"><h1>Top Stories</h1><span>JK Stream Front Page</span></div><div class="hero-badge-live"><span class="dot"></span> Updates</div></div>
+  <div class="row g-3"><div class="col-lg-8"><div id="hero-main" class="hero-main-card" data-feed="news">
+
+
+  <img src="https://jkalerts.com/wp-content/uploads//2026/11/NTA-Jobs-150x150.jpg" alt="" decoding="async" fetchpriority="high"><div class="hero-main-overlay"></div>
+  <div class="hero-main-content"><span class="hero-main-tag">Top story</span>
+    <h2 class="hero-main-title">NTA Recruitment 2026: Office Assistant (OA) 15 Posts.</h2>
+    <p class="hero-main-meta">November 25, 2026</p>
+    <a class="btn btn-light btn-pill" href="https://jkalerts.com/jammu-kashmir-jobs/nta-recruitment-2026-office-assistant-oa-15-posts/">Read full story →</a>
+  </div>
+
+</div></div><div class="col-lg-4"><div id="hero-side" class="hero-side-list" data-feed="news">
+
+  <a class="hero-side-card" href="https://jkalerts.com/jammu-kashmir-jobs/bhel-recruitment-2027-415-vacancies/">
+    <span class="hero-side-thumb"><img src="https://jkalerts.com/wp-content/uploads//2026/11/BHEL-Recruitment-2027-150x150.png" alt="" decoding="async" loading="lazy"></span>
+    <div class="hero-side-body"><h3>BHEL Recruitment 2027 415 Vacancies.</h3><div class="hero-side-meta"><span class="badge bg-success-subtle text-success-emphasis badge-pill">JK Stream</span> November 24, 2026</div></div>
+  </a><a class="hero-side-card" href="https://jkalerts.com/jammu-kashmir-jobs/ssc-junior-engineer-examination-2026/">
+    <span class="hero-side-thumb"><img src="https://jkalerts.com/wp-content/uploads//2026/09/SSC-JE-Exam-2026-150x150.jpg" alt="" decoding="async" loading="lazy"></span>
+    <div class="hero-side-body"><h3>SSC Junior Engineer Examination 2026</h3><div class="hero-side-meta"><span class="badge bg-success-subtle text-success-emphasis badge-pill">JK Stream</span> September 4, 2026</div></div>
+  </a><a class="hero-side-card" href="https://jkalerts.com/jammu-kashmir-jobs/jkssb-fresh-recruitment-notification-2026-518-posts/">
+    <span class="hero-side-thumb"><img src="https://jkalerts.com/wp-content/uploads//2026/08/jkssb-JObs-150x150.jpg" alt="" decoding="async" loading="lazy"></span>
+    <div class="hero-side-body"><h3>JKSSB Fresh Recruitment Notification 2026 518 posts.</h3><div class="hero-side-meta"><span class="badge bg-success-subtle text-success-emphasis badge-pill">JK Stream</span> August 4, 2026</div></div>
+  </a>
+
+</div></div></div>
+  <div class="ticker-card"><span class="ticker-label">⚡ Breaking</span><div id="headlineTicker" class="headline-ticker" data-feed="news4">
+
+  <a href="https://jkalerts.com/jammu-kashmir-notifications/sainik-school-nagrota-jammu-jobs-recruitment-2026-07-posts/">Sainik School Nagrota Jammu Jobs Recruitment 2026: 07 Posts</a><a href="https://jkalerts.com/jammu-kashmir-notifications/ssc-cancels-shift-i-exam-of-si-in-delhi-police-capfs/">SSC Cancels Shift-I Exam of SI in Delhi Police &amp; CAPFs</a><a href="https://jkalerts.com/jammu-kashmir-notifications/jkssb-important-instructions-for-sub-inspector-omr-exam/">JKSSB Important Instructions for Sub-Inspector OMR Exam.</a><a href="https://jkalerts.com/jammu-kashmir-notifications/jkssb-extends-last-date-for-online-application-forms/">JKSSB Extends Last Date for Online Application Forms.</a><a href="https://jkalerts.com/jammu-kashmir-notifications/winter-vacations-announced-for-winter-zones-of-jammu-division/">Winter Vacations Announced for Winter Zones of Jammu Division</a><a href="https://jkalerts.com/jammu-kashmir-notifications/aroma-foundation-public-school-jammu-recruitment-2026/">Aroma Foundation Public School Jammu Recruitment 2026</a><a href="https://jkalerts.com/jammu-kashmir-jobs/xrise-ai-systems-jammu-recruitment-2026-15-posts/">XRise AI Systems Jammu Recruitment 2026 15 Posts.</a><a href="https://jkalerts.com/jammu-kashmir-notifications/jkssb-important-notice-for-candidates/">JKSSB Important Notice for candidates.</a>
+
+</div><button type="button" id="ticker-pause" aria-label="Pause breaking headlines">❚❚</button><button type="button" id="ticker-next" aria-label="Next breaking headline">›</button></div>
+</section>
+<div class="tabContainer mt-4">
+  <div class="buttonContainer" role="tablist" aria-label="Job feeds"><button type="button" id="news-tab" role="tab" aria-selected="true" aria-controls="panel-news">JK News</button><button type="button" id="global-tab" role="tab" aria-selected="false" aria-controls="panel-global" tabindex="-1">Global Jobs</button></div>
+  <div class="tabPanel" id="panel-news" role="tabpanel" aria-labelledby="news-tab">
+    <section id="jobsSection" class="feed-section"><div class="section-heading"><div><h2>Jobs Recruitment</h2><small class="feed-status" data-status="news">Saved 2026-12-02</small></div>
+  <div class="rail-controls"><button type="button" data-slide="-1" aria-controls="news-container" aria-label="Previous cards in Jobs Recruitment">‹</button><button type="button" data-slide="1" aria-controls="news-container" aria-label="Next cards in Jobs Recruitment">›</button></div></div>
+  <div id="news-container" class="news-rail" data-feed="news">
+
+
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2017/05/JOIN-TERRITORIAL-ARMY-AS-AN-OFFICER.jpg" alt="" decoding="async" loading="lazy">
+    <h3>Join Territorial Army as an Officer.</h3><p>Join Territorial Army as an Officer. JOIN TERRITORIAL ARMY AS AN OFFICER(ONLY FOR EX ARMED FORCES COMMISSIONED OFFICERS) PART TIME COMMITMENT...</p>
+    <small>July 25, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/join-territorial-army-as-an-officer-2/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about Join Territorial Army as an Officer.">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2017/01/Central-Reserve-Police-Force-CRPF-Recruitment.jpg" alt="" decoding="async" loading="lazy">
+    <h3>CRPF Recruitment 2026 Apply Online for 9195 Posts</h3><p>CRPF Recruitment 2026 Apply Online for 9195 Posts The Central Reserve Police Force has released CRPF Constable Recruitment 2026 notification...</p>
+    <small>May 14, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/crpf-recruitment-2026-apply-online-for-9195-posts/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about CRPF Recruitment 2026 Apply Online for 9195 Posts">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2026/03/Central-Research-Institute-Kasuli-Jobs-recruitment-2025-150x150.jpg" alt="" decoding="async" loading="lazy">
+    <h3>Central Research Institute Kasuli Jobs recruitment 2025.</h3><p>Central Research Institute Kasuli Jobs recruitment 2025. Applications are invited from the eligible and interested candidates for the...</p>
+    <small>March 14, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/central-research-institute-kasuli-jobs-recruitment-2025/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about Central Research Institute Kasuli Jobs recruitment 2025.">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2026/02/AIIMS-Recruitment-2026-150x150.png" alt="" decoding="async" loading="lazy">
+    <h3>AIIMS Recruitment 2026 — Scientist-B (Non-Medical)</h3><p>AIIMS Recruitment 2026 — Scientist-B (Non-Medical) All India Institute of Medical Sciences (AIIMS), New Delhi invites online applications...</p>
+    <small>February 5, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/aiims-recruitment-2026-scientist-b-non-medical/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about AIIMS Recruitment 2026 — Scientist-B (Non-Medical)">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2019/09/NCERT-JobNCERT-Recruitment-2019-150x150.jpeg" alt="" decoding="async" loading="lazy">
+    <h3>NCERT Recruitment 2026 117 Posts.</h3><p>NCERT Recruitment 2026 117 Posts. Post Name : Professor, Associate Professor, Assistant Professor, Deputy Librarian, Assistant Librarian No...</p>
+    <small>February 2, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/ncert-recruitment-2026-117-posts/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about NCERT Recruitment 2026 117 Posts.">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2026/01/SBI-Jobs-Recruitment-2026-2273-posts-150x150.jpg" alt="" decoding="async" loading="lazy">
+    <h3>SBI Jobs Recruitment 2026 2273 posts.</h3><p>SBI Jobs Recruitment 2026 2273 posts. SBI JOBS RECRUITMENT OF CIRCLE BASED OFFICERS (2025–26) Applications are invited from eligible Indian...</p>
+    <small>January 30, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/sbi-jobs-recruitment-2026-2273-posts/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about SBI Jobs Recruitment 2026 2273 posts.">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://th.bing.com/th?id=ONUT.xEDkSaw5r7Wz19-Nr05fKA&amp;pid=News&amp;w=234&amp;h=132&amp;c=14&amp;rs=2&amp;qlt=90" alt="" decoding="async" loading="lazy">
+    <h3>National Pollution Control Day : Kashmir’s rivers, lakes, air face toxic assault</h3><p>Srinagar, Dec 01: kashmir’s image as a paradise of snow-clad mountains, pristine streams and green landscapes is increasingly ...</p>
+    <small>risingkashmir.com</small>
+
+    <a href="https://risingkashmir.com/top-stories/national-pollution-control-day-kashmirs-rivers-lakes-air-face-toxic-assault-12858056" class="btn btn-success btn-sm btn-pill" aria-label="Read more about National Pollution Control Day : Kashmir’s rivers, lakes, air face toxic assault">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://th.bing.com/th?id=ONUT.hbT54O8i3Jf9nXfajvAP0Q&amp;pid=News&amp;w=234&amp;h=132&amp;c=14&amp;rs=2&amp;qlt=90" alt="" decoding="async" loading="lazy">
+    <h3>Amit Shah Repeats Promise Of Full Statehood For Jammu And Kashmir In Lok Sabha</h3><p>Amit Shah told the Lok Sabha that the Centre will fulfil its promise of full statehood for Jammu and Kashmir, while defending ...</p>
+    <small>www.outlookindia.com</small>
+
+    <a href="https://www.outlookindia.com/national/amit-shah-promise-full-statehood-jammu-and-kashmir-parliament-special-session-delimitation" class="btn btn-success btn-sm btn-pill" aria-label="Read more about Amit Shah Repeats Promise Of Full Statehood For Jammu And Kashmir In Lok Sabha">Read more →</a>
+  </article>
+
+</div>
+</section>
+    <section id="trendingSection" class="feed-section"><div class="section-heading"><div><h2>Trending Job Updates</h2><small class="feed-status" data-status="news2">Saved 2026-12-02</small></div>
+  <div class="rail-controls"><button type="button" data-slide="-1" aria-controls="news-container2" aria-label="Previous cards in Trending Job Updates">‹</button><button type="button" data-slide="1" aria-controls="news-container2" aria-label="Next cards in Trending Job Updates">›</button></div></div>
+  <div id="news-container2" class="news-rail" data-feed="news2">
+
+
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2018/02/cluster-university-jammu-jobs.jpg" alt="" decoding="async" loading="lazy">
+    <h3>Cluster University of Jammu Jobs Recruitment for Faculty Positions</h3><p>Cluster University of Jammu Jobs Recruitment for Faculty Positions 2026: 13 Posts The Cluster University of Jammu has issued a...</p>
+    <small>December 2, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/cluster-university-of-jammu-jobs-recruitment-for-faculty-positions/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about Cluster University of Jammu Jobs Recruitment for Faculty Positions">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2026/12/MIER-Jammu-Jobs-150x150.png" alt="" decoding="async" loading="lazy">
+    <h3>Model Institute of Education &amp; Research (MIER) Jammu Recruitment 2026</h3><p>Model Institute of Education &amp; Research (MIER) Jammu Recruitment 2026 Model Institute of Education &amp; Research (MIER) Jammu Recruitment, B.C....</p>
+    <small>December 2, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/model-institute-of-education-research-mier-jammu-recruitment-2026/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about Model Institute of Education &amp; Research (MIER) Jammu Recruitment 2026">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2026/12/Devika-Automobiles-Jobs-Recruitment-2026-150x150.jpg" alt="" decoding="async" loading="lazy">
+    <h3>Devika Automobiles Recruitment 2026 – Various Posts</h3><p>Devika Automobiles Recruitment 2026 – Various Posts Devika Automobiles Recruitment (Authorised Dealer Hero MotoCorp Ltd), Jammu has invited...</p>
+    <small>December 1, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/devika-automobiles-recruitment-2026-various-posts/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about Devika Automobiles Recruitment 2026 – Various Posts">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2026/11/RVS-Management-Jammu-Recruitment-2026-150x150.png" alt="" decoding="async" loading="lazy">
+    <h3>RVS Management Jammu Recruitment 2026.</h3><p>RVS Management Jammu Recruitment 2026: Customer Service Agent RVS Management Jammu Recruitment, Narwal, Jammu, is conducting a...</p>
+    <small>November 30, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/rvs-management-jammu-recruitment-2026/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about RVS Management Jammu Recruitment 2026.">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2026/11/Jammu-Jobs-1-150x150.jpg" alt="" decoding="async" loading="lazy">
+    <h3>Call Centre Execuitve, Front Office Manager Jobs in Jammu.</h3><p>Call Centre Execuitve, Front Office Manager Jobs in Jammu. Call Centre Execuitve, Front Office Manager Jobs in Jammu Applications are invited...</p>
+    <small>November 29, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/call-centre-execuitve-front-office-manager-jobs-in-jammu/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about Call Centre Execuitve, Front Office Manager Jobs in Jammu.">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2026/11/Swachh-Bharat-Mission-Urban-Recruitment-2026--150x150.jpg" alt="" decoding="async" loading="lazy">
+    <h3>Swachh Bharat Mission Urban 2.0 J&amp;K Recruitment 152 posts.</h3><p>Swachh Bharat Mission Urban 2.0 J&amp;K Recruitment 2026: 152 Young Professionals Swachh Bharat Mission Urban 2.0 J&amp;K Recruitment Vision India...</p>
+    <small>November 28, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/swachh-bharat-mission-urban-2-0-jk-recruitment-152-posts/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about Swachh Bharat Mission Urban 2.0 J&amp;K Recruitment 152 posts.">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2026/11/the-shri-ram-universal-school-Jobs-150x150.jpg" alt="" decoding="async" loading="lazy">
+    <h3>The Shri Ram Universal School Jammu Jobs.</h3><p>The Shri Ram Universal School Jammu Jobs Recruitment 2027-2028: Teachers &amp; Staff The Shri Ram Universal School, Jammu Jobs, has invited...</p>
+    <small>November 27, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/the-shri-ram-universal-school-jammu-jobs/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about The Shri Ram Universal School Jammu Jobs.">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2026/11/R.P.-School-Nagbal-Jobs-Recruitment-2026-150x150.jpeg" alt="" decoding="async" loading="lazy">
+    <h3>R.P. School Nagbal Jobs Recruitment 2026</h3><p>R.P. School Nagbal Jobs Recruitment 2026 R.P. School Nagbal Jobs Walk-in-Interviews for the recruitment of Computer Educator and Librarian...</p>
+    <small>November 27, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/r-p-school-nagbal-jobs-recruitment-2026/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about R.P. School Nagbal Jobs Recruitment 2026">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2026/11/International-School-of-London-Srinagar-Jobs-150x150.png" alt="" decoding="async" loading="lazy">
+    <h3>International School of London (Srinagar) Recruitment 2026: Teaching Posts</h3><p>International School of London (Srinagar) Recruitment 2026: Teaching Posts International School of London, Mallabagh, Srinagar, is conducting...</p>
+    <small>November 27, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/international-school-of-london-srinagar-recruitment-2026-teaching-posts/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about International School of London (Srinagar) Recruitment 2026: Teaching Posts">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2026/11/Ramzaan-College-of-nursing-and-paramedical-sciences-Jobs-150x150.png" alt="" decoding="async" loading="lazy">
+    <h3>Ramzaan College of Nursing and Paramedical Sciences (Pampore) Recruitment 2026</h3><p>Ramzaan College of Nursing and Paramedical Sciences (Pampore) Recruitment 2026 Ramzaan College of Nursing and Paramedical Sciences, Pampore,...</p>
+    <small>November 27, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-jobs/ramzaan-college-of-nursing-and-paramedical-sciences-pampore-recruitment-2026/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about Ramzaan College of Nursing and Paramedical Sciences (Pampore) Recruitment 2026">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2026/11/School-Timings-Revised-in-Kashmir-Division-150x150.jpg" alt="" decoding="async" loading="lazy">
+    <h3>School Timings Revised in Kashmir Division.</h3><p>School Timings Revised in Kashmir Division. DIRECTORATE OF SCHOOL EDUCATION KASHMIR Samanderbagh- S.P College Road Srinagar-190001 Subject: –...</p>
+    <small>November 16, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-news/school-timings-revised-in-kashmir-division/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about School Timings Revised in Kashmir Division.">Read more →</a>
+  </article>
+  <article class="jk-card"><img src="https://jkalerts.com/wp-content/uploads//2026/10/HUCiYBqbAAAIaBa-150x150.jpg" alt="" decoding="async" loading="lazy">
+    <h3>Urs Sheikh Noor-Ud-Din Sahib Holiday Postponed To Oct 9.</h3><p>Urs Sheikh Noor-Ud-Din Sahib Holiday Postponed To Oct 9 J&amp;K Govt postpones Kashmir provincial holiday on Urs Sheikh Noor-Ud-Din (RA) to...</p>
+    <small>October 8, 2026</small>
+
+    <a href="https://jkalerts.com/jammu-kashmir-news/urs-sheikh-noor-ud-din-sahib-holiday-postponed-to-oct-9/" class="btn btn-success btn-sm btn-pill" aria-label="Read more about Urs Sheikh Noor-Ud-Din Sahib Holiday Postponed To Oct 9.">Read more →</a>
+  </article>
+
+</div>
+</section>
+    <section class="feed-section"><div class="section-heading"><h2>Top JK &amp; Exam Bytes</h2><small class="feed-status" data-status="gknews">Saved 2026-12-02</small></div><div id="exam-bytes" class="gk-card" data-feed="gknews">
+
+  <article class="card"><a href="https://jkadworld.com/jammu-kashmir-jobs/mier-jammu-recruitment-2026/">
+    <img src="https://jkadworld.com/wp-content/uploads/2024/12/Screenshot10.png" alt="" decoding="async" loading="lazy"><div class="p-2"><h3>MIER Jammu Recruitment 2026</h3><p>📅 Last Date/Interview: 15 December 2026 🎓 Qualification: Any Post Graduate MIER Jammu Recruitment 2026 The...</p><small>Dec 2, 2026 · JKADWORLD</small></div>
+  </a></article><article class="card"><a href="https://jkadworld.com/jammu-kashmir-jobs/precision-building-contracts-pvt-ltd-recruitment-office-work-posts/">
+    <img src="https://jkadworld.com/wp-content/uploads/2025/10/jobs-512x445.png" alt="" decoding="async" loading="lazy"><div class="p-2"><h3>Precision Building Contracts Pvt. Ltd. Recruitment, Office Work Posts</h3><p>Precision Building Contracts Pvt. Ltd. (PBC) Recruitment, Office Work Posts Tendering Executive – GeM &amp;...</p><small>Dec 2, 2026 · JKADWORLD</small></div>
+  </a></article><article class="card"><a href="https://jkadworld.com/jammu-kashmir-jobs/moefcc-various-posts-recruitment-2026-last-date-extended/">
+    <img src="https://jkadworld.com/wp-content/uploads/2024/09/india-jobs.jpg" alt="" decoding="async" loading="lazy"><div class="p-2"><h3>MoEFCC Various Posts Recruitment 2026, Last Date Extended</h3><p>📅 Last Date/Interview: 1 January 2026 🎓 Qualification: Any Post Graduate MoEFCC Various Posts Recruitment 2026,...</p><small>Dec 1, 2026 · JKADWORLD</small></div>
+  </a></article><article class="card"><a href="https://jkadworld.com/jammu-kashmir-jobs/skuast-kashmir-recruitment-2026-31/">
+    <img src="https://jkadworld.com/wp-content/uploads/2024/09/skuast-kashmir-logo.jpg" alt="" decoding="async" loading="lazy"><div class="p-2"><h3>SKUAST Kashmir Recruitment 2026</h3><p>📅 Last Date/Interview: 10 December 2026 🎓 Qualification: Any Graduate, Any Post Graduate, Ph.D SKUAST Kashmir...</p><small>Dec 1, 2026 · JKADWORLD</small></div>
+  </a></article><article class="card"><a href="https://jkadworld.com/jammu-kashmir-jobs/cluster-university-of-jammu-recruitment-2026-6/">
+    <img src="https://jkadworld.com/wp-content/uploads/2024/10/Cluster-university-of-Jammu-1.jpg" alt="" decoding="async" loading="lazy"><div class="p-2"><h3>Cluster University of Jammu Recruitment 2026</h3><p>📅 Last Date/Interview: 23 December 2026 🎓 Qualification: Any Graduate, Any Post Graduate Cluster University of...</p><small>Dec 1, 2026 · JKADWORLD</small></div>
+  </a></article><article class="card"><a href="https://jkadworld.com/jammu-kashmir-jobs/lic-of-india-ramban-banihal-sangaldan-gool-doda-batote-kishtwar-bhaderwah-udhampur-jammu-apply-now-3/">
+    <img src="https://jkadworld.com/wp-content/uploads/2024/08/LIC-jobs-620x445.jpg" alt="" decoding="async" loading="lazy"><div class="p-2"><h3>LIC OF INDIA (Ramban, Banihal, Sangaldan, Gool, Doda, Batote, Kishtwar Bhaderwah, Udhampur, Jammu) Apply Now</h3><p>LIC OF INDIA (Ramban, Banihal, Sangaldan, Gool, Doda, Batote, Kishtwar Bhaderwah, Udhampur, Jammu) Apply Now...</p><small>Dec 1, 2026 · JKADWORLD</small></div>
+  </a></article><article class="card"><a href="https://jkadworld.com/jammu-kashmir-jobs/rbi-grade-a-recruitment-2026-notification-out/">
+    <img src="https://jkadworld.com/wp-content/uploads/2024/10/RBI--800x445.png" alt="" decoding="async" loading="lazy"><div class="p-2"><h3>RBI Grade A Recruitment 2026 Notification Out</h3><p>📅 Last Date/Interview: 24 December 2026 🎓 Qualification: Any Graduate, Any Post Graduate RBI Grade A...</p><small>Dec 1, 2026 · JKADWORLD</small></div>
+  </a></article><article class="card"><a href="https://jkadworld.com/jammu-kashmir-jobs/itpo-recruitment-2026-apply-online-for-46-junior-steno-assistant-and-more-posts/">
+    <img src="https://jkadworld.com/wp-content/uploads/2024/09/india-jobs.jpg" alt="" decoding="async" loading="lazy"><div class="p-2"><h3>ITPO Various Recruitment 2026 –Last Date Extended</h3><p>📅 Last Date/Interview: 16 December 2026 🎓 Qualification: Any Graduate, Any Post Graduate, Diploma ITPO Various...</p><small>Nov 30, 2026 · JKADWORLD</small></div>
+  </a></article>
+
+</div></section>
+    <section class="feed-section"><div class="section-heading"><h2>Job Notifications</h2><small class="feed-status" data-status="news4">Saved 2026-12-02</small></div><div id="jobNotify" class="card p-3" data-feed="news4">
+
+  <a class="notification-row" href="https://jkalerts.com/jammu-kashmir-notifications/sainik-school-nagrota-jammu-jobs-recruitment-2026-07-posts/"><span class="text-warning" aria-hidden="true">★</span> Sainik School Nagrota Jammu Jobs Recruitment 2026: 07 Posts</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-notifications/ssc-cancels-shift-i-exam-of-si-in-delhi-police-capfs/"><span class="text-warning" aria-hidden="true">★</span> SSC Cancels Shift-I Exam of SI in Delhi Police &amp; CAPFs</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-notifications/jkssb-important-instructions-for-sub-inspector-omr-exam/"><span class="text-warning" aria-hidden="true">★</span> JKSSB Important Instructions for Sub-Inspector OMR Exam.</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-notifications/jkssb-extends-last-date-for-online-application-forms/"><span class="text-warning" aria-hidden="true">★</span> JKSSB Extends Last Date for Online Application Forms.</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-notifications/winter-vacations-announced-for-winter-zones-of-jammu-division/"><span class="text-warning" aria-hidden="true">★</span> Winter Vacations Announced for Winter Zones of Jammu Division</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-notifications/aroma-foundation-public-school-jammu-recruitment-2026/"><span class="text-warning" aria-hidden="true">★</span> Aroma Foundation Public School Jammu Recruitment 2026</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-jobs/xrise-ai-systems-jammu-recruitment-2026-15-posts/"><span class="text-warning" aria-hidden="true">★</span> XRise AI Systems Jammu Recruitment 2026 15 Posts.</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-notifications/jkssb-important-notice-for-candidates/"><span class="text-warning" aria-hidden="true">★</span> JKSSB Important Notice for candidates.</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-notifications/change-in-school-timing-in-winter-zones-of-jammu-division/"><span class="text-warning" aria-hidden="true">★</span> Change in school timing in winter zones of Jammu Division.</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-news/school-timings-revised-in-kashmir-division/"><span class="text-warning" aria-hidden="true">★</span> School Timings Revised in Kashmir Division.</a>
+
+</div></section>
+    <section class="feed-section" id="lifestyleSection"><div class="section-heading"><h2>Latest Jobs in J&amp;K</h2><small class="feed-status" data-status="news5">Saved 2026-12-02</small></div><div id="latestJK" class="card p-3" data-feed="news5">
+
+  <a class="notification-row" href="https://jkalerts.com/jammu-kashmir-jobs/model-institute-of-education-research-mier-jammu-recruitment-2026/"><span class="text-success" aria-hidden="true">●</span> Model Institute of Education &amp; Research (MIER) Jammu Recruitment 2026</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-jobs/devika-automobiles-recruitment-2026-various-posts/"><span class="text-success" aria-hidden="true">●</span> Devika Automobiles Recruitment 2026 – Various Posts</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-jobs/rvs-management-jammu-recruitment-2026/"><span class="text-success" aria-hidden="true">●</span> RVS Management Jammu Recruitment 2026.</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-jobs/call-centre-execuitve-front-office-manager-jobs-in-jammu/"><span class="text-success" aria-hidden="true">●</span> Call Centre Execuitve, Front Office Manager Jobs in Jammu.</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-jobs/swachh-bharat-mission-urban-2-0-jk-recruitment-152-posts/"><span class="text-success" aria-hidden="true">●</span> Swachh Bharat Mission Urban 2.0 J&amp;K Recruitment 152 posts.</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-jobs/the-shri-ram-universal-school-jammu-jobs/"><span class="text-success" aria-hidden="true">●</span> The Shri Ram Universal School Jammu Jobs.</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-jobs/r-p-school-nagbal-jobs-recruitment-2026/"><span class="text-success" aria-hidden="true">●</span> R.P. School Nagbal Jobs Recruitment 2026</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-jobs/international-school-of-london-srinagar-recruitment-2026-teaching-posts/"><span class="text-success" aria-hidden="true">●</span> International School of London (Srinagar) Recruitment 2026: Teaching Posts</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-jobs/ramzaan-college-of-nursing-and-paramedical-sciences-pampore-recruitment-2026/"><span class="text-success" aria-hidden="true">●</span> Ramzaan College of Nursing and Paramedical Sciences (Pampore) Recruitment 2026</a><a class="notification-row" href="https://jkalerts.com/jammu-kashmir-jobs/hr-head-producation-head-jobs-in-rehmat-species/"><span class="text-success" aria-hidden="true">●</span> HR Head, Production Head Jobs in Rehmat species.</a>
+
+</div></section>
+    <section class="feed-section" id="techSection"><div class="section-heading"><h2>Government Jobs – Detailed Table</h2><small class="feed-status" data-status="news3">Saved 2026-12-02</small></div><div id="govtJobsTable" class="card p-3" data-feed="news3">
+
+  <article class="notification-row"><h3>Central Council for Research in Ayurvedic Sciences (CCRAS)</h3>
+    <p>1 Consultant (RARI Jammu) (Walkin) · Doctors</p>
+    <p class="small">Posted 28-11-2026 · Apply by 07-12-2026</p>
+    <a href="https://ccras.nic.in/documents/walk-in-interview-for-the-post-of-consultant-radiologist-sonologist-on-07-december-2026-at-rari-jammu/">Official notification ↗</a>
+  </article><article class="notification-row"><h3>National Bank For Agriculture And Rural Development (NABARD)</h3>
+    <p>34 Junior Project Associate, Senior Project Associate · Graduates</p>
+    <p class="small">Posted 28-11-2026 · Apply by 07-12-2026</p>
+    <a href="https://linkingsky.com/Docs/NABARD-SPECIALIST-OFFICERs-2026.pdf">Official notification ↗</a>
+  </article><article class="notification-row"><h3>Bharat Heavy Electricals Limited (BHEL)</h3>
+    <p>415 Engineer Trainee,  Supervisor Trainee · Graduates,Post Graduates,Engineers,Diploma</p>
+    <p class="small">Posted 28-11-2026 · Apply by 28-12-2026</p>
+    <a href="https://linkingsky.com/Docs/bhel-et-st-2026.pdf">Official notification ↗</a>
+  </article><article class="notification-row"><h3>Indian Institute of Technology Jammu (IIT Jammu)</h3>
+    <p>1 Administrative Assistant · Post Graduates</p>
+    <p class="small">Posted 20-11-2026 · Apply by 03-12-2026(Tomorrow)</p>
+    <a href="https://linkingsky.com/Docs/IIT-JAMMU-4-2026.pdf">Official notification ↗</a>
+  </article><article class="notification-row"><h3>Islamic University of Science and Technology (IUST)</h3>
+    <p>48 Assistant Professor · Post Graduates,Doctors</p>
+    <p class="small">Posted 20-11-2026 · Apply by Today</p>
+    <a href="https://linkingsky.com/Docs/IUST-TEACHING-2026-AD.pdf">Official notification ↗</a>
+  </article><article class="notification-row"><h3>University of Kashmir (Kashmir University)</h3>
+    <p>74 Associate Professor · Post Graduates</p>
+    <p class="small">Posted 19-11-2026 · Apply by 16-12-2026</p>
+    <a href="https://www.kashmiruniversity.net/jobs/3128.pdf">Official notification ↗</a>
+  </article><article class="notification-row"><h3>University of Kashmir (Kashmir University)</h3>
+    <p>20 Associate Professor · Post Graduates</p>
+    <p class="small">Posted 19-11-2026 · Apply by 16-12-2026</p>
+    <a href="https://www.kashmiruniversity.net/jobs/3126.pdf">Official notification ↗</a>
+  </article><article class="notification-row"><h3>Indian Institute of Management Jammu (IIM Jammu)</h3>
+    <p>1 Chief Administrative Officer · Post Graduates</p>
+    <p class="small">Posted 18-11-2026 · Apply by 10-12-2026</p>
+    <a href="https://www.iimj.ac.in/web-advertisement-non-faculty-positions1.php">Official notification ↗</a>
+  </article><article class="notification-row"><h3>Assam Rifles</h3>
+    <p>354 Technical and Tradesman Recruitment Rally 2026 · Intermediate,ITI,Matriculation,Doctors</p>
+    <p class="small">Posted 17-11-2026 · Apply by 14-12-2026</p>
+    <a href="https://linkingsky.com/Docs/assam-rifles-RECRUITMENT-RALLY-2026-ad.pdf">Official notification ↗</a>
+  </article><article class="notification-row"><h3>Railway Recruitment Boards (RRB)</h3>
+    <p>191 Junior Translator, Lab Assistant and Various · Intermediate,Servicemen,Graduates,Post Graduates,Post Graduate Diploma</p>
+    <p class="small">Posted 17-11-2026 · Apply by 04-12-2026(2days left)</p>
+    <a href="https://linkingsky.com/Docs/RRB-ISOLATED-CEN-09-2026-ad.pdf">Official notification ↗</a>
+  </article><article class="notification-row"><h3>Shere Kashmir University of Agricultural Sciences and Technology Jammu (SKUAST Jammu)</h3>
+    <p>9 Accounts Assistant, Assistant Comptroller and Assistant Registrar · Graduates,Post Graduates</p>
+    <p class="small">Posted 17-11-2026 · Apply by 15-12-2026</p>
+    <a href="https://linkingsky.com/Docs/skuast-jammu-17-2026.pdf">Official notification ↗</a>
+  </article><article class="notification-row"><h3>Export Import Bank of India (EXIM Bank)</h3>
+    <p>120 Management Trainee, Manager · Graduates,Post Graduates,Engineers,Post Graduate Diploma</p>
+    <p class="small">Posted 14-11-2026 · Apply by 11-12-2026</p>
+    <a href="https://linkingsky.com/Docs/EXIM-BANK-MT-2026.pdf">Official notification ↗</a>
+  </article>
+
+</div></section>
+    <section class="feed-section" id="sportsSection">
+      <div class="section-heading"><h2>District-wise Jobs in J&amp;K</h2><small>Choose your district</small></div>
+      <div class="districts-grid"><button type="button" class="btn btn-pill district-btn btn-primary" data-district="anantnag">Anantnag</button><button type="button" class="btn btn-pill district-btn btn-primary" data-district="bandipora">Bandipora</button><button type="button" class="btn btn-pill district-btn btn-primary" data-district="baramulla">Baramulla</button><button type="button" class="btn btn-pill district-btn btn-primary" data-district="budgam">Budgam</button><button type="button" class="btn btn-pill district-btn btn-primary" data-district="doda">Doda</button><button type="button" class="btn btn-pill district-btn btn-primary" data-district="ganderbal">Ganderbal</button><button type="button" class="btn btn-pill district-btn btn-primary" data-district="jammu">Jammu</button><button type="button" class="btn btn-pill district-btn btn-danger" data-district="kargil">Kargil</button><button type="button" class="btn btn-pill district-btn btn-danger" data-district="kathua">Kathua</button><button type="button" class="btn btn-pill district-btn btn-danger" data-district="kishtwar">Kishtwar</button><button type="button" class="btn btn-pill district-btn btn-danger" data-district="kulgam">Kulgam</button><button type="button" class="btn btn-pill district-btn btn-danger" data-district="kupwara">Kupwara</button><button type="button" class="btn btn-pill district-btn btn-danger" data-district="leh">Leh</button><button type="button" class="btn btn-pill district-btn btn-danger" data-district="poonch">Poonch</button><button type="button" class="btn btn-pill district-btn btn-danger" data-district="pulwama">Pulwama</button><button type="button" class="btn btn-pill district-btn btn-warning" data-district="rajouri">Rajouri</button><button type="button" class="btn btn-pill district-btn btn-warning" data-district="ramban">Ramban</button><button type="button" class="btn btn-pill district-btn btn-warning" data-district="reasi">Reasi</button><button type="button" class="btn btn-pill district-btn btn-warning" data-district="samba">Samba</button><button type="button" class="btn btn-pill district-btn btn-warning" data-district="shopian">Shopian</button><button type="button" class="btn btn-pill district-btn btn-warning" data-district="srinagar">Srinagar</button><button type="button" class="btn btn-pill district-btn btn-warning" data-district="udhampur">Udhampur</button></div>
+      <div class="card p-3" id="districtJobBox" hidden><button class="btn btn-dark btn-pill" id="district-back">← Back to districts</button><h3 id="districtTitle" tabindex="-1"></h3><div id="district-results" aria-live="polite"></div></div>
+    </section>
+  </div>
+  <div class="tabPanel" id="panel-global" role="tabpanel" aria-labelledby="global-tab" hidden>
+    <div class="section-heading"><h2>Search Global Jobs</h2><small>Google Careers</small></div>
+    <form id="search-form"><label for="searchQuery" class="form-label">Job title or keyword</label><div class="input-group mb-3"><input name="query" type="search" id="searchQuery" placeholder="e.g. Software engineer" class="form-control" required><button class="btn btn-success">Search jobs</button></div></form>
+    <div id="search-results" aria-live="polite"></div><a href="/linkedin">Search LinkedIn Jobs ↗</a>
+  </div>
+</div></div>
+</main>
+<footer class="jk-footer mt-4"><div class="container"><div class="row gy-3">
+  <div class="col-md-6"><div class="footer-logo mb-2">JK <span>STREAM</span></div><p>Jobs, exams and news from J&amp;K and across the globe.</p></div>
+  <div class="col-6 col-md-3"><div class="footer-title">Quick links</div><ul class="list-unstyled"><li><a href="/">Home</a></li><li><a href="/exam">Mock Tests</a></li><li><a href="/resume">Resume Tools</a></li></ul></div>
+  <div class="col-6 col-md-3"><div class="footer-title">Jobs &amp; support</div><ul class="list-unstyled"><li><a href="/#sportsSection">District openings</a></li><li><a href="/job-posting">Community job board</a></li><li><a href="/chatmodel">Ask StreamChat</a></li></ul></div>
+</div>
+  <section class="community-stats" aria-label="JK Stream community" data-community-stats="/community/stats">
+    <p class="footer-title">JK Stream community</p>
+    <dl>
+      <div><dt>Visitors</dt><dd data-count="visitors">—</dd></div>
+
+      <div><dt>Registered accounts</dt><dd data-count="accounts">—</dd></div>
+
+      <div><dt>Google signups</dt><dd data-count="google">—</dd></div>
+
+      <div><dt>Facebook signups</dt><dd data-count="facebook">—</dd></div>
+    </dl>
+    <small data-count-note>Each browser counts once while it keeps its visitor cookie. Signups use the original registration method.</small>
+  </section>
+</div></footer>
+<script defer src="/static/front-page.js"></script><script defer src="/static/assistant.js"></script>
+</body></html>

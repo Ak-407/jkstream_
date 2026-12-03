@@ -1,4 +1,4 @@
-from flask import Flask, jsonify, render_template, request, redirect, url_for
+from flask import Flask, jsonify, render_template, request, redirect, send_from_directory, url_for
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urlencode, urlparse
@@ -584,6 +584,14 @@ def index():
             snapshots[name] = {"items": entry[1], "updated": entry[2]}
     return render_template("index.html", districts=DISTRICTS, snapshots=snapshots,
                            feed_sections=FEED_SECTIONS)
+
+
+@app.get('/guest-home.html')
+def guest_home():
+    response = send_from_directory(ROOT / "public", "guest-home.html")
+    response.headers["Cache-Control"] = "public, max-age=0, must-revalidate"
+    response.headers["Vercel-CDN-Cache-Control"] = "public, s-maxage=86400, stale-while-revalidate=86400"
+    return response
 
 
 @app.route('/improveresume')

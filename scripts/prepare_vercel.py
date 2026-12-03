@@ -57,7 +57,7 @@ if __name__ == "__main__":
     except (subprocess.SubprocessError, OSError):
         print("Using the existing feed snapshots.")
     shutil.copytree(ROOT / "static", ROOT / "public" / "static", dirs_exist_ok=True)
-    write_guest_home(ROOT / "public" / "static" / "guest-home.html")
+    write_guest_home(ROOT / "public" / "guest-home.html")
     directory = ROOT / "models" / "encoder"
     directory.mkdir(parents=True, exist_ok=True)
     for name, checksum in ASSETS.items():
