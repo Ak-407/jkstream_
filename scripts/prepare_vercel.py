@@ -38,6 +38,17 @@ def download_asset(url, expected, dest):
             time.sleep(2 ** attempt)
 
 
+def write_guest_home(destination):
+    """Render the same front page that Flask serves to a signed-out visitor."""
+    sys.path.insert(0, str(ROOT))
+    from app import app
+
+    response = app.test_client(use_cookies=False).get("/")
+    if response.status_code != 200:
+        raise RuntimeError(f"Could not render the guest homepage (HTTP {response.status_code})")
+    destination.write_bytes(response.data)
+
+
 if __name__ == "__main__":
     # A publisher outage must not block deployment. The checked-in snapshot is usable offline.
     try:
@@ -46,6 +57,7 @@ if __name__ == "__main__":
     except (subprocess.SubprocessError, OSError):
         print("Using the existing feed snapshots.")
     shutil.copytree(ROOT / "static", ROOT / "public" / "static", dirs_exist_ok=True)
+    write_guest_home(ROOT / "public" / "static" / "guest-home.html")
     directory = ROOT / "models" / "encoder"
     directory.mkdir(parents=True, exist_ok=True)
     for name, checksum in ASSETS.items():

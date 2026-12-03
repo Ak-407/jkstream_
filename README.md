@@ -1,5 +1,7 @@
 # JK Stream
 
+On Vercel, visitors without a session get the homepage from the CDN with recruitment notices already in the HTML. Visible feeds refresh in the background. Flask renders the personalized homepage for visitors with a session.
+
 ## Accounts and community jobs
 
 The public job board is at `/job-posting`. The navbar’s **Post a Job** link opens `/jobform` and brings signed-out visitors back to the form after login or registration. The server records the signed-in author with each new listing.

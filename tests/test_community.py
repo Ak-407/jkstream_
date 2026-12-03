@@ -104,6 +104,24 @@ class CommunityFlows(unittest.TestCase):
         for _ in range(2):
             self.assertEqual(self.client.post('/community/stats').json['visitors'], 2)
 
+    def test_first_visit_from_the_static_homepage(self):
+        from scripts.prepare_vercel import write_guest_home
+
+        output = Path(self.temp.name) / 'guest-home.html'
+        write_guest_home(output)
+        page = BeautifulSoup(output.read_bytes(), 'html.parser')
+        self.assertIsNotNone(page.select_one('a[href="/login"]'))
+        self.assertIsNotNone(page.select_one('#news-container article a'))
+        self.assertIsNotNone(page.select_one('[data-community-stats]'))
+        self.assertIsNone(page.select_one('input[name=csrf_token]'))
+        bootstrap = self.client.post('/community/stats')
+        self.assertEqual(bootstrap.headers['X-JK-Visit'], 'confirm')
+        self.assertEqual(bootstrap.json['visitors'], 0)
+        for _ in range(2):
+            counted = self.client.post('/community/stats')
+            self.assertNotIn('X-JK-Visit', counted.headers)
+            self.assertEqual(counted.json['visitors'], 1)
+
     def test_unique_visitors_across_requests_and_sign_in(self):
         self.assertEqual(self.client.get('/community/stats').json['visitors'], 0)
         self.assertEqual(self.client.post('/community/stats').json['visitors'], 0)

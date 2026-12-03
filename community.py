@@ -349,13 +349,17 @@ def browser_id():
         return None
 
 
+def set_visitor_cookie(response):
+    token = URLSafeTimedSerializer(current_app.secret_key, salt='community-visitor').dumps(secrets.token_hex(16))
+    response.set_cookie(VISITOR_COOKIE, token, max_age=VISITOR_AGE, httponly=True,
+                        secure=current_app.config['SESSION_COOKIE_SECURE'], samesite='Lax')
+
+
 def visitor_cookie(response):
     full_page = response.mimetype == 'text/html' and request.endpoint not in {'static', 'feed_cards'}
     if (current_app.config['COMMUNITY_ENABLED'] and full_page and request.method == 'GET'
             and response.status_code == 200 and not browser_id()):
-        token = URLSafeTimedSerializer(current_app.secret_key, salt='community-visitor').dumps(secrets.token_hex(16))
-        response.set_cookie(VISITOR_COOKIE, token, max_age=VISITOR_AGE, httponly=True,
-                            secure=current_app.config['SESSION_COOKIE_SECURE'], samesite='Lax')
+        set_visitor_cookie(response)
         response.cache_control.private = True
         response.cache_control.no_store = True
     if request.endpoint in AUTH_PAGES | {'logout', 'index6', 'post_job', 'site_stats'} or (full_page and session.get('_user_id')):
@@ -371,7 +375,12 @@ def site_stats():
         return jsonify(error='Open JK Stream to record a visit.'), 403
     ensure_schema()
     visitor = browser_id() if request.method == 'POST' else None
-    return jsonify(community_counts(hashlib.sha256(visitor.encode()).hexdigest() if visitor else None))
+    response = jsonify(community_counts(hashlib.sha256(visitor.encode()).hexdigest() if visitor else None))
+    if request.method == 'POST' and not visitor:
+        # A CDN-served homepage has no per-browser cookie. Count only once the browser returns it.
+        set_visitor_cookie(response)
+        response.headers['X-JK-Visit'] = 'confirm'
+    return response
 
 
 def database_unavailable(error):
