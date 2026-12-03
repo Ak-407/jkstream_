@@ -4,8 +4,26 @@ const pending = [];
 const scheduled = new Set();
 let refreshing = 0;
 
+const loadingLine = document.getElementById('loading-bar');
+let activeRequests = 0;
+
+function beginNavbarLoad() {
+  activeRequests++;
+  loadingLine.dataset.state = 'loading';
+  return () => {
+    if (--activeRequests === 0) loadingLine.dataset.state = 'finishing';
+  };
+}
+
+loadingLine.addEventListener('animationend', event => {
+  if (event.animationName === 'navbar-line-fade' && loadingLine.dataset.state === 'finishing') {
+    delete loadingLine.dataset.state;
+  }
+});
+
 async function refreshFeed(name) {
   const status = statusFor(name);
+  const finishLoad = beginNavbarLoad();
   try {
     const response = await fetch('/feeds/' + name);
     if (!response.ok) throw Error();
@@ -34,6 +52,8 @@ async function refreshFeed(name) {
       enqueue(name);
     };
     status.append(retry);
+  } finally {
+    finishLoad();
   }
 }
 
@@ -161,6 +181,7 @@ async function search(box, path, source, next) {
   inflight.set(box, controller);
   box.textContent = 'Checking the publisher…';
   box.setAttribute('aria-busy', 'true');
+  const finishLoad = beginNavbarLoad();
   try {
     let result = searches.get(path);
     if (!result || Date.now() - result.at > 300000) {
@@ -203,7 +224,11 @@ async function search(box, path, source, next) {
     retry.onclick = () => search(box, path, source, next);
     box.append(retry);
   } finally {
-    if (!controller.signal.aborted) box.removeAttribute('aria-busy');
+    finishLoad();
+    if (inflight.get(box) === controller) {
+      inflight.delete(box);
+      box.removeAttribute('aria-busy');
+    }
   }
   addLink(box, 'Open publisher ↗', source);
 }
