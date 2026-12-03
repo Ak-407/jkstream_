@@ -18,7 +18,7 @@ from bs4 import BeautifulSoup
 from flask import Flask
 
 from community import init_community
-from community_db import Job, Signup, User, db
+from community_db import Job, Signup, User, Visitor, db
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -93,6 +93,16 @@ class CommunityFlows(unittest.TestCase):
                               ({**ACCOUNT, 'password': 's'},400)):
             self.assertEqual(self.signup(self.app.test_client(), account).status_code, code)
         self.assertEqual(self.client.get('/community/stats').json['accounts'],1)
+
+    def test_counts_include_visit_records_already_in_the_database(self):
+        self.client.get('/community/stats')
+        with self.app.app_context():
+            db.session.add(Visitor(browser_hash=hashlib.sha256(b'prior-visit').hexdigest()))
+            db.session.commit()
+        self.assertEqual(self.client.get('/community/stats').json['visitors'], 1)
+        self.client.get('/login')
+        for _ in range(2):
+            self.assertEqual(self.client.post('/community/stats').json['visitors'], 2)
 
     def test_unique_visitors_across_requests_and_sign_in(self):
         self.assertEqual(self.client.get('/community/stats').json['visitors'], 0)

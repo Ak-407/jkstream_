@@ -50,11 +50,6 @@ class Visitor(db.Model):
     browser_hash = db.Column(db.String(64), primary_key=True)
 
 
-class CommunityTotal(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    visitors = db.Column(db.BigInteger, nullable=False, default=0)
-
-
 def ensure_schema():
     """Upgrade existing installs in place, including concurrent cold starts."""
     if current_app.extensions.get('community_schema_ready'):
@@ -96,10 +91,6 @@ def ensure_schema():
                     WHERE COALESCE(password, '') <> '' AND COALESCE(trim(username), '') <> ''
                     ORDER BY id ON CONFLICT DO NOTHING
                 """))
-            connection.execute(text("""
-                INSERT INTO community_total (id, visitors) VALUES (1, 0)
-                ON CONFLICT (id) DO NOTHING
-            """))
         current_app.extensions['community_schema_ready'] = True
 
 
@@ -111,16 +102,13 @@ def account_by_identity(provider, subject):
 def community_counts(browser_hash=None):
     if browser_hash:
         insert = pg_insert if db.engine.dialect.name == 'postgresql' else sqlite_insert
-        added = db.session.execute(insert(Visitor).values(browser_hash=browser_hash)
-                                   .on_conflict_do_nothing(index_elements=['browser_hash']))
-        if added.rowcount == 1:
-            db.session.execute(db.update(CommunityTotal).where(CommunityTotal.id == 1)
-                               .values(visitors=CommunityTotal.visitors + 1))
+        db.session.execute(insert(Visitor).values(browser_hash=browser_hash)
+                           .on_conflict_do_nothing(index_elements=['browser_hash']))
         db.session.commit()
-    accounts = select(func.count(User.id)).scalar_subquery()
-    def signups(provider):
-        return select(func.count(Signup.user_id)).where(Signup.provider == provider).scalar_subquery()
-    statement = select(CommunityTotal.visitors.label('visitors'), accounts.label('accounts'),
-                       signups('google').label('google'), signups('facebook').label('facebook')
-                       ).where(CommunityTotal.id == 1)
+    statement = select(
+        select(func.count()).select_from(Visitor).scalar_subquery().label('visitors'),
+        select(func.count()).select_from(User).scalar_subquery().label('accounts'),
+        func.count().filter(Signup.provider == 'google').label('google'),
+        func.count().filter(Signup.provider == 'facebook').label('facebook'),
+    ).select_from(Signup)
     return dict(db.session.execute(statement).mappings().one())
