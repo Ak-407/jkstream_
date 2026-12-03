@@ -1,240 +1,19 @@
-from flask import Flask, jsonify, render_template, request, redirect, url_for, session
+from flask import Flask, jsonify, render_template, request, redirect, send_from_directory, url_for
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urlencode, urlparse
-from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
-from authlib.integrations.flask_client import OAuth
-import hashlib
-import hmac
 import os
-import secrets
 import tempfile
 import shutil
 from functools import lru_cache, partial
 from pathlib import Path
 
-from werkzeug.security import check_password_hash, generate_password_hash
-
-
-from flask_sqlalchemy import SQLAlchemy
+from community import init_community
 
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 ROOT = Path(__file__).resolve().parent
-database_url = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
-if database_url and database_url.startswith(("postgres://", "postgresql://")):
-    database_url = "postgresql+psycopg://" + database_url.split("://", 1)[1]
-hosted_without_database = bool(os.getenv("VERCEL")) and not database_url
-app.config["SQLALCHEMY_DATABASE_URI"] = database_url or (
-    "sqlite:///:memory:" if hosted_without_database else "sqlite:///jobs.db"
-)
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-
-
-@app.context_processor
-def service_options():
-    return {"accounts_enabled": not hosted_without_database,
-            "google_enabled": bool(os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET"))}
-
-
-db = SQLAlchemy(app)
-
-
-# Login Manager
-login_manager = LoginManager(app)
-login_manager.login_view = "login"
-
-
-
-oauth = OAuth(app)
-
-google = oauth.register(
-    name='google',
-    client_id=os.getenv("GOOGLE_CLIENT_ID"),
-    client_secret=os.getenv("GOOGLE_CLIENT_SECRET"),
-    access_token_url='https://oauth2.googleapis.com/token',
-    authorize_url='https://accounts.google.com/o/oauth2/v2/auth',
-    api_base_url='https://www.googleapis.com/oauth2/v2/',
-    client_kwargs={'scope': 'openid email profile'},
-    redirect_uri=os.getenv("GOOGLE_REDIRECT_URI"),
-    jwks_uri='https://www.googleapis.com/oauth2/v3/certs'  # Explicitly set jwks_uri
-)
-
-# ----------------------------
-# DATABASE MODEL
-# ----------------------------
-class User(UserMixin, db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(50))
-    email = db.Column(db.String(120), unique=True)
-    password = db.Column(db.String(200))  # Normal login
-    google_id = db.Column(db.String(200))  # For Google users
-    profile_pic = db.Column(db.String(300))
-
-# Routes
-@login_manager.user_loader
-def load_user(user_id):
-    return None if hosted_without_database else db.session.get(User, int(user_id))
-
-# ----------------------------
-# REGISTER
-# ----------------------------
-@app.route('/register', methods=['GET', 'POST'])
-def register():
-    if request.method == "POST":
-        username = request.form["username"]
-        email = request.form["email"]
-        password = request.form["password"]
-
-        # Hash password
-        hashed_password = generate_password_hash(password)
-
-        if User.query.filter_by(email=email).first():
-            return render_template("register.html", error="That email is already registered."), 409
-
-        new_user = User(
-            username=username,
-            email=email,
-            password=hashed_password,
-            google_id=None
-        )
-
-        db.session.add(new_user)
-        db.session.commit()
-
-        return redirect(url_for("login"))
-
-    return render_template("register.html")
-
-
-# ----------------------------
-# LOGIN
-# ----------------------------
-@app.route('/login', methods=['GET', 'POST'])
-def login():
-    if request.method == "POST":
-        username_or_email = request.form["username"]
-        password = request.form["password"]
-
-        # Allow login using either username OR email
-        user = User.query.filter(
-            (User.username == username_or_email) |
-            (User.email == username_or_email)
-        ).first()
-
-        if not user:
-            return render_template("login.html", error="Check your username or email and password."), 401
-
-        if not user.password:
-            return render_template("login.html", error="Use Google to sign in to this account."), 401
-        if len(user.password) == 32 and re.fullmatch(r"[0-9a-f]{32}", user.password):
-            if not hmac.compare_digest(hashlib.md5(password.encode()).hexdigest(), user.password):
-                return render_template("login.html", error="Check your username or email and password."), 401
-            user.password = generate_password_hash(password)
-            db.session.commit()
-        elif not check_password_hash(user.password, password):
-            return render_template("login.html", error="Check your username or email and password."), 401
-
-        # LOGIN USER
-        login_user(user)
-        session["username"] = user.username
-
-        return redirect(url_for("index"))
-
-    return render_template("login.html")
-
-
-# ----------------------------
-# GOOGLE LOGIN
-# ----------------------------
-@app.route('/google-login')
-def google_login():
-    if not (os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET")):
-        return "Google sign-in is currently unavailable.", 503
-    redirect_uri = os.getenv("GOOGLE_REDIRECT_URI") or url_for("authorize", _external=True)
-    return google.authorize_redirect(redirect_uri)
-
-
-@app.route('/authorize')
-def authorize():
-    token = google.authorize_access_token()
-    user_info = google.get("userinfo").json()
-
-    google_id = user_info.get("id")
-    email = user_info.get("email")
-    name = user_info.get("name")
-    picture = user_info.get("picture")
-
-    user = User.query.filter_by(email=email).first()
-
-    # Create new Google user
-    if not user:
-        user = User(
-            username=name,
-            email=email,
-            password="",          # No password for Google users
-            google_id=google_id,
-            profile_pic=picture
-        )
-        db.session.add(user)
-        db.session.commit()
-
-    login_user(user)
-    session["username"] = user.username
-
-    return redirect(url_for("index"))
-
-
-# ----------------------------
-# LOGOUT
-# ----------------------------
-@app.route('/logout')
-def logout():
-    logout_user()
-    session.pop("username", None)
-    return redirect(url_for("login"))
-
-
-
-
-
-
-
-
-
-
-class Job(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    job_type = db.Column(db.String(50), nullable=False)
-    title = db.Column(db.String(100), nullable=False)
-    job_location = db.Column(db.String(100), nullable=False)
-    experience = db.Column(db.String(50), nullable=False)
-    salary = db.Column(db.String(50), nullable=False)
-    eligibility = db.Column(db.String(100), nullable=False)
-    functional_area = db.Column(db.String(100), nullable=False)
-    detail = db.Column(db.String(100), nullable=False)
-    skills = db.Column(db.Text, nullable=False)
-
-
-
-
-
-@lru_cache(maxsize=1)
-def ensure_database_tables():
-    db.create_all()
-
-
-@app.before_request
-def prepare_database():
-    writes = request.endpoint in {"post_job", "authorize", "google_login"} or (
-        request.endpoint in {"login", "register"} and request.method == "POST"
-    )
-    needs_database = writes or request.endpoint == "index5" or session.get("_user_id")
-    if hosted_without_database and writes:
-        return render_template("error.html", error_message="Accounts and job submissions are unavailable until a database is connected."), 503
-    if needs_database and not hosted_without_database:
-        ensure_database_tables()
+init_community(app)
 
 
 def gkscrape_news():
@@ -807,6 +586,14 @@ def index():
                            feed_sections=FEED_SECTIONS)
 
 
+@app.get('/guest-home.html')
+def guest_home():
+    response = send_from_directory(ROOT / "public", "guest-home.html")
+    response.headers["Cache-Control"] = "public, max-age=0, must-revalidate"
+    response.headers["Vercel-CDN-Cache-Control"] = "public, s-maxage=86400, stale-while-revalidate=86400"
+    return response
+
+
 @app.route('/improveresume')
 def index3449():
     return redirect(url_for('chatmodelshow') + '#resume')
@@ -823,36 +610,6 @@ def index3():
 @app.route('/index3.html')
 def index4():
     return redirect(url_for('index') + '#updates')
-
-@app.route('/job-posting')
-def index5():
-    jobs = [] if hosted_without_database else Job.query.order_by(Job.id.desc()).all()
-    return render_template('job-posting.html', jobs=jobs)
-
-
-
-@app.route('/jobform')
-def index6():
-    return render_template('jobform.html')
-
-
-
-@app.route('/postjob', methods=['POST'])
-def post_job():
-    fields = {}
-    for column in Job.__table__.columns:
-        if column.primary_key:
-            continue
-        value = request.form.get(column.name, "").strip()
-        if not value or (column.type.length and len(value) > column.type.length):
-            return render_template("jobform.html", error="Check the required fields and their length."), 400
-        fields[column.name] = value
-    new_job = Job(**fields)
-    db.session.add(new_job)
-    db.session.commit()
-
-    return redirect(url_for('index5'))
-
 
 # Keep successful public feeds warm between requests on the same worker.
 from time import monotonic
@@ -2701,9 +2458,6 @@ def get_district_jobs(district):
 
 
 if __name__ == "__main__":
-    with app.app_context():
-        db.create_all()  # Ensure all tables are created
-    # app.run(debug=True)
     app.run(host='0.0.0.0', port=5001)
 
 

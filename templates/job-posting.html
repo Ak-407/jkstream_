@@ -1,10 +1,28 @@
 {% extends 'base.html' %}
-{% block title %}Jobs · JK Stream{% endblock %}
+{% block title %}Community jobs · JK Stream{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/jobpostingstyle.css') }}">{% endblock %}
-{% block content %}<section class="jobs"><div class="jobs-heading"><h1 class="jobs-title">Jobs</h1>{% if accounts_enabled %}<a class="btn btn-danger btn-pill" href="/jobform">Post a job</a>{% endif %}</div>
-<p class="jobs-description">Find a job you love. <a href="/chatmodel">Ask about your career interests.</a></p>
-<div class="jobs-cards">{% for job in jobs %}<article class="job">
-<h2 class="job-title">{{ job.title }}</h2><p class="job-functional-area">{{ job.functional_area }}</p><ul class="job-details">
-{% for label,item in [('Location',job.job_location),('Type',job.job_type),('Experience',job.experience),('Salary',job.salary),('Eligibility',job.eligibility),('Skills',job.skills)] %}<li><strong>{{ label }}</strong> · {{ item }}</li>{% endfor %}</ul>
-<details><summary class="btn btn-success btn-pill">Read more</summary><p>{{ job.detail }}</p></details></article>
-{% else %}<p class="alert alert-light">{{ 'No community jobs have been posted yet.' if accounts_enabled else 'Community listings are temporarily unavailable.' }} <a href="/#jobsSection">Browse recruitment notices</a>.</p>{% endfor %}</div></section>{% endblock %}
+{% block content %}
+<section class="jobs">
+  <div class="jobs-heading"><h1 class="jobs-title">Community jobs</h1>
+    <a class="btn btn-danger btn-pill" href="{{ url_for('index6') }}">{{ 'Post a job' if session.get('_user_id') else 'Sign in to post a job' }}</a>
+  </div>
+  <p class="jobs-description">Browse openings posted by the JK Stream community.</p>
+  <div class="jobs-cards">
+    {% for job in jobs %}<article class="job" id="job-{{ job.id }}">
+      <h2 class="job-title">{{ job.title }}</h2>
+      <p class="job-functional-area">{{ job.occupation or job.functional_area }}</p>
+      <ul class="job-details">
+        {% for label,item in [('Location',job.job_location),('Employment',job.job_type),('Monthly salary',job.salary),('Experience',job.experience),('Eligibility',job.eligibility),('Industry',job.functional_area),('Skills',job.skills)] %}
+        <li><strong>{{ label }}</strong> · {{ item }}</li>{% endfor %}
+      </ul>
+      <details><summary class="btn btn-success btn-pill">Job description</summary><p class="job-description">{{ job.detail }}</p></details>
+    </article>
+    {% else %}<p>{{ 'No community jobs have been posted yet.' if accounts_enabled else 'Community listings are temporarily unavailable.' }} <a href="/#jobsSection">Browse recruitment notices</a>.</p>{% endfor %}
+  </div>
+  {% if jobs.pages and jobs.pages > 1 %}<nav aria-label="Job listings pages" class="job-pages">
+    {% if jobs.has_prev %}<a href="{{ url_for('index5', page=jobs.prev_num) }}">← Previous</a>{% endif %}
+    <span>Page {{ jobs.page }} of {{ jobs.pages }}</span>
+    {% if jobs.has_next %}<a href="{{ url_for('index5', page=jobs.next_num) }}">Next →</a>{% endif %}
+  </nav>{% endif %}
+</section>
+{% endblock %}

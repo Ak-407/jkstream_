@@ -12,3 +12,6 @@ githubsetting.py.txt
 # Build-time cache of publisher thumbnails
 /static/feed-thumbs/
 /data/feed-images.json
+
+/instance/session.key
+/instance/.session-*

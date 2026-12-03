@@ -1,14 +1,38 @@
 {% extends 'base.html' %}
 {% block title %}{{ heading }} · JK Stream{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/register.css' if signup else 'css/login.css') }}">{% endblock %}
-{% block content %}<div class="auth-wrapper"><div class="auth-card"><div class="auth-header"><h1>{{ 'Create Account' if signup else 'Welcome Back' }}</h1><p class="mb-0">{{ 'Join JK Stream for jobs and news updates' if signup else 'Login to continue to your account' }}</p></div>
-<div class="auth-body">{% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
-{% if accounts_enabled %}<form method="post">
-<div class="mb-3"><label for="username" class="form-label">{{ 'Username' if signup else 'Email or username' }}</label><input id="username" class="form-control" name="username" value="{{ request.form.get('username','') }}" autocomplete="username" required></div>
-{% if signup %}<div class="mb-3"><label for="email" class="form-label">Email address</label><input id="email" class="form-control" type="email" name="email" value="{{ request.form.get('email','') }}" autocomplete="email" required></div>{% endif %}
-<div class="mb-3"><label for="password" class="form-label">Password</label><input id="password" class="form-control" type="password" name="password" autocomplete="{{ 'new-password' if signup else 'current-password' }}" required></div>
-<button type="submit" class="{{ 'btn-register' if signup else 'btn-login' }} mb-2">{{ 'Register now' if signup else 'Sign in' }}</button></form>
-{% if google_enabled %}<div class="divider"><span>Or</span></div><a class="btn google-btn social-btn" href="/google-login">Continue with Google</a>{% endif %}
-<a class="btn social-btn w-100" href="{{ '/login' if signup else '/register' }}">{{ 'Sign in to an existing account' if signup else 'Create new account' }}</a>
-{% else %}<p class="alert alert-warning">Accounts are temporarily unavailable. You can still browse jobs and practice mock tests.</p><a href="/">Back to JK Stream</a>{% endif %}
-</div></div></div>{% endblock %}
+{% block content %}
+<section class="auth-wrapper"><div class="auth-card">
+  <div class="auth-header">
+    <h1>{{ 'Create Account' if signup else 'Welcome Back' }}</h1>
+    <p class="mb-0">{{ 'Sign in to post your job opening.' if return_to == '/jobform' and not signup else ('Join JK Stream to post a job.' if signup else 'Sign in to your JK Stream account.') }}</p>
+  </div>
+  <div class="auth-body">
+    {% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
+    {% if accounts_enabled %}
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ return_to }}">
+      <div class="mb-3">
+        <label for="username" class="form-label">{{ 'Username' if signup else 'Email or username' }}</label>
+        <input id="username" class="form-control" name="username" value="{{ request.form.get('username','') }}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="{{ 50 if signup else 120 }}" {% if signup %}minlength="3" pattern="[A-Za-z0-9._\-]{3,50}" aria-describedby="username-hint"{% endif %} required>
+        {% if signup %}<small id="username-hint" class="form-text">Use 3–50 letters, numbers, dots, dashes or underscores.</small>{% endif %}
+      </div>
+      {% if signup %}<div class="mb-3"><label for="email" class="form-label">Email address</label><input id="email" class="form-control" type="email" name="email" value="{{ request.form.get('email','') }}" autocomplete="email" maxlength="120" required></div>{% endif %}
+      <div class="mb-3">
+        <label for="password" class="form-label">Password</label>
+        <input id="password" class="form-control" type="password" name="password" autocomplete="{{ 'new-password' if signup else 'current-password' }}" {% if signup %}minlength="8" maxlength="128" aria-describedby="password-hint"{% endif %} required>
+        {% if signup %}<small id="password-hint" class="form-text">Use at least 8 characters.</small>{% endif %}
+      </div>
+      <button type="submit" class="{{ 'btn-register' if signup else 'btn-login' }} mb-2">{{ 'Create account' if signup else 'Sign in' }}</button>
+    </form>
+    {% if social_enabled.google or social_enabled.facebook %}<div class="divider"><span>Or</span></div>
+      <div class="auth-providers">{% for provider in ['google','facebook'] if social_enabled[provider] %}
+        <a class="btn social-btn" href="{{ url_for(provider ~ '_login', next=return_to) }}">Continue with {{ provider|title }}</a>
+      {% endfor %}</div>
+    {% endif %}
+    <a class="account-switch" href="{{ url_for('login' if signup else 'register', next=return_to) }}">{{ 'Sign in to an existing account' if signup else 'Create an account' }}</a>
+    {% else %}<p class="alert alert-warning">Accounts are temporarily unavailable. You can still browse recruitment notices.</p><a href="/#jobsSection">Browse recruitment notices</a>{% endif %}
+  </div>
+</div></section>
+{% endblock %}

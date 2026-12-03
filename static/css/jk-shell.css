@@ -323,8 +323,33 @@ body:has(.overlay[open]) { overflow: hidden; }
 .quiz-question label:has(:checked) { background: #eef7ff; }
 .quiz-buttons { display: flex; gap: .6rem; margin-top: 1rem; }
 .menu-register { display: none !important; }
+.menu-member { display: none; }
 @media (max-width: 410px) {
-    .auth-area .btn-register { display: none; }
+    .auth-area .btn-register, .auth-area .welcome-chip { display: none; }
     .overlay .menu-register { display: block !important; }
+    .menu-member { display: block; max-width: 100%; overflow-wrap: anywhere; color: #a7f3d0; }
 }
 .navbarnav a span { margin-left: .23em; }
+
+.auth-providers { display: grid; gap: .6rem; }
+.auth-providers .social-btn { display: grid; place-items: center; min-height: 44px; border: 1px solid #82978f; background: #fff; color: #143729; font-weight: 600; }
+.auth-providers .social-btn:hover { background: #eef9f3; }
+.account-switch, .board-back { display: inline-flex; align-items: center; min-height: 44px; color: #065f46; }
+.auth-body .form-text { display: block; color: #465850; }
+.community-job-form { margin-block: 1.5rem; }
+.community-job-form .job-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 1.25rem; }
+.community-job-form :is(input,select,textarea), .auth-body input { max-width: 100%; }
+.jobs-heading { flex-wrap: wrap; }
+.jobs-cards .job { min-width: 0; overflow-wrap: anywhere; scroll-margin-top: 6rem; }
+.jobs-cards .job-description { white-space: pre-line; margin-top: .75rem; }
+.job-pages { display: flex; align-items: center; justify-content: center; gap: 1.2rem; padding: 1rem; }
+.jk-footer .community-stats { border-top: 1px solid #37524a; margin-top: 1.2rem; padding-top: 1rem; }
+.jk-footer .community-stats .footer-title { margin: 0 0 .6rem; color: #bdccc7; }
+.community-stats dl { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .6rem 1rem; max-width: 49rem; margin: 0; }
+.community-stats dt { font-size: .8rem; color: #d4dfdc; font-weight: 500; }
+.community-stats dd { font-size: 1.35rem; color: #ecfdf5; font-weight: 700; font-variant-numeric: tabular-nums; margin: 0; }
+.community-stats small { display: block; margin-top: .65rem; color: #adbfba; }
+@media (max-width: 575px) {
+    .community-job-form .job-fields { grid-template-columns: 1fr; }
+    .community-stats dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}

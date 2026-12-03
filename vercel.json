@@ -1,5 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "flask",
-  "buildCommand": "python scripts/prepare_vercel.py"
+  "buildCommand": "python scripts/prepare_vercel.py",
+  "rewrites": [
+    {
+      "source": "/",
+      "missing": [{ "type": "cookie", "key": "session" }],
+      "destination": "/guest-home.html"
+    }
+  ]
 }
