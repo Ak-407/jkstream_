@@ -12,7 +12,7 @@
 </head>
 <body class="page-{{ request.endpoint }}">
 <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
-{% set links = [('/','Home','','index'),('/exam','Mock Test','Practice','indexexam test submit'),('/resume','Resume','Tools','handle_resume'),('/chatmodel','Ask Me','🤖','chatmodelshow'),('/job-posting','Post a Job','💼','index5 index6')] %}
+{% set links = [('/','Home','','index'),('/exam','Mock Test','Practice','indexexam test submit'),('/resume','Resume','Tools','handle_resume'),('/chatmodel','Ask Me','🤖','chatmodelshow'),('/jobform','Post a Job','💼','index5 index6')] %}
 {% macro nav_links() -%}
   {% for path, label, suffix, endpoints in links %}
   <a href="{{ path }}"{% if request.endpoint in endpoints.split() %} class="active" aria-current="page"{% endif %}>{{ label }}{% if suffix %} <span>{{ suffix }}</span>{% endif %}</a>
@@ -25,14 +25,16 @@
     <nav class="navbarnav" aria-label="Main navigation">{{ nav_links() }}</nav>
     <div class="auth-area">
       {% if request.endpoint == "chatmodelshow" %}<button type="button" id="chat-theme" class="btn btn-sm btn-pill btn-login" aria-label="Dark appearance" aria-pressed="false">◐</button>{% endif %}
-      {% if session.username %}<span class="welcome-chip">{{ session.username.split('@')[0] }}</span><a class="btn btn-sm btn-login btn-pill" href="/logout">Logout</a>
+      {% if session.get('_user_id') %}<span class="welcome-chip">{{ session.username.split('@')[0] }}</span><form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-login btn-pill" type="submit">Logout</button></form>
       {% else %}<a class="btn btn-sm btn-login btn-pill" href="/login">Login</a><a class="btn btn-sm btn-register btn-pill" href="/register">Register</a>{% endif %}
       <button type="button" class="btn btn-dark btn-pill mobile-menu-btn" id="menuBtn" aria-controls="overlay" aria-expanded="false" aria-label="Open navigation">☰</button>
     </div>
   </div>
 </header>
-<dialog class="overlay" id="overlay" aria-label="Navigation"><nav class="overlay-content" aria-label="Mobile navigation">{{ nav_links() }}
-  {% if not session.username %}<a href="/register" class="menu-register">Register</a>{% endif %}
+<dialog class="overlay" id="overlay" aria-label="Navigation"><nav class="overlay-content" aria-label="Mobile navigation">
+  {% if session.get('_user_id') %}<span class="menu-member">Signed in as {{ session.get('username') or 'Member' }}</span>{% endif %}
+  {{ nav_links() }}
+  {% if not session.get('_user_id') %}<a href="/register" class="menu-register">Register</a>{% endif %}
   <button type="button" class="close-btn" id="closeMenu">Close menu</button>
 </nav></dialog>
 <main id="main">{% block content %}{% endblock %}</main>
@@ -40,6 +42,14 @@
   <div class="col-md-6"><div class="footer-logo mb-2">JK <span>STREAM</span></div><p>Jobs, exams and news from J&amp;K and across the globe.</p></div>
   <div class="col-6 col-md-3"><div class="footer-title">Quick links</div><ul class="list-unstyled"><li><a href="/">Home</a></li><li><a href="/exam">Mock Tests</a></li><li><a href="/resume">Resume Tools</a></li></ul></div>
   <div class="col-6 col-md-3"><div class="footer-title">Jobs &amp; support</div><ul class="list-unstyled"><li><a href="/#sportsSection">District openings</a></li><li><a href="/job-posting">Community job board</a></li><li><a href="/chatmodel">Ask StreamChat</a></li></ul></div>
-</div></div></footer>
+</div>
+  <section class="community-stats" aria-label="JK Stream community" data-community-stats="{{ url_for('site_stats') }}">
+    <p class="footer-title">JK Stream community</p>
+    <dl>{% for key,label in [('visitors','Visitors'),('accounts','Registered accounts'),('google','Google signups'),('facebook','Facebook signups')] %}
+      <div><dt>{{ label }}</dt><dd data-count="{{ key }}">—</dd></div>
+    {% endfor %}</dl>
+    <small data-count-note>Each browser counts once while it keeps its visitor cookie. Signups use the original registration method.</small>
+  </section>
+</div></footer>
 {% block scripts %}{% endblock %}
 </body></html>
