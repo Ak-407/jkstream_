@@ -16,18 +16,24 @@
     <span class="hero-side-thumb">{{ image(item) }}</span>
     <div class="hero-side-body"><h3>{{ item.title|trim }}</h3><div class="hero-side-meta"><span class="badge bg-success-subtle text-success-emphasis badge-pill">JK Stream</span> {{ item.date }}</div></div>
   </a>{% endfor %}
-{% elif slot in ['news-container','news-container2'] %}
-  {% for item in (items[4:] if slot == 'news-container' and items|length > 4 else items) %}
-  <article class="jk-card">{{ image(item) }}
-    <h3>{{ item.title|trim }}</h3><p>{{ (item.desc or item.content or '')|striptags|truncate(145) }}</p>
-    <small>{{ item.date or item.base_url }}</small>
-    {% set href = (item.read_more_url or item.link)|web_url %}
-    {% if href %}<a href="{{ href }}" class="btn btn-success btn-sm btn-pill" aria-label="Read more about {{ item.title|trim }}">Read more →</a>{% endif %}
-  </article>{% endfor %}
-{% elif slot == 'exam-bytes' %}
-  {% for item in items[:8] %}<article class="card"><a href="{{ item.gklink_url|web_url or 'https://jkadworld.com/' }}">
-    {{ image(item) }}<div class="p-2"><h3>{{ item.gktitle }}</h3><p>{{ (item.desc or item.gkdescription or '')|striptags|truncate(115) }}</p><small>{{ item.time }} · JKADWORLD</small></div>
-  </a></article>{% endfor %}
+{% elif slot in ['news-container','news-container2','exam-bytes'] %}
+  {% set exam = slot == 'exam-bytes' %}
+  {% set articles = items[:8] if exam else (items[4:] if slot == 'news-container' and items|length > 4 else items) %}
+  {% for item in articles %}
+    {% set title = (item.gktitle if exam else item.title)|trim %}
+    {% set href = (item.gklink_url|web_url or 'https://jkadworld.com/') if exam else (item.read_more_url or item.link)|web_url %}
+    {% set date = item.time if exam else (item.date or item.base_url) %}
+    {% set summary = (item.desc or item.content or item.gkdescription or '')|striptags|trim %}
+    <article class="jk-card">
+      <div class="news-card-media">{{ image(item) }}</div>
+      <div class="news-card-body">
+        {% if date or exam %}<small class="news-card-date">{{ date or '' }}{% if exam %}{{ ' · ' if date else '' }}JKADWORLD{% endif %}</small>{% endif %}
+        <h3>{% if href %}<a class="news-card-link" href="{{ href }}">{{ title }}</a>{% else %}{{ title }}{% endif %}</h3>
+        {% if summary %}<p>{{ summary|truncate(145) }}</p>{% endif %}
+        {% if href %}<span class="news-card-action" aria-hidden="true">Read more <i></i></span>{% endif %}
+      </div>
+    </article>
+  {% endfor %}
 {% elif slot == 'govtJobsTable' %}
   {% for item in items %}<article class="notification-row"><h3>{{ item.organization }}</h3>
     <p>{{ item.posts }}{% if item.qualification %} · {{ item.qualification }}{% endif %}</p>
