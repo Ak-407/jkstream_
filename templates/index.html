@@ -8,9 +8,19 @@
 <small class="feed-status" data-status="{{ feed }}">{% if snapshots.get(feed) %}Saved {{ snapshots[feed].updated[:10] }}{% else %}Checking publisher…{% endif %}</small>
 {%- endmacro %}
 {% macro carousel(feed, id, heading, section) -%}
-<section id="{{ section }}" class="feed-section"><div class="section-heading"><div><h2>{{ heading }}</h2>{{ status(feed) }}</div>
-  <div class="rail-controls"><button type="button" data-slide="-1" aria-controls="{{ id }}" aria-label="Previous cards in {{ heading }}">‹</button><button type="button" data-slide="1" aria-controls="{{ id }}" aria-label="Next cards in {{ heading }}">›</button></div></div>
-  {{ slot(feed,id,'news-rail') }}
+{% set items = snapshots.get(feed,{}).get('items',[]) %}
+<section id="{{ section }}" class="feed-section" aria-labelledby="{{ id }}-heading">
+  <div class="section-heading"><div><h2 id="{{ id }}-heading">{{ heading }}</h2>{{ status(feed) }}</div>
+    <div class="rail-controls" hidden>
+      <button type="button" data-slide="-1" aria-controls="{{ id }}" aria-label="Previous card in {{ heading }}"><span aria-hidden="true">‹</span></button>
+      <button type="button" data-rotate aria-controls="{{ id }}" aria-label="Pause automatic sliding in {{ heading }}"><span aria-hidden="true"></span></button>
+      <button type="button" data-slide="1" aria-controls="{{ id }}" aria-label="Next card in {{ heading }}"><span aria-hidden="true">›</span></button>
+    </div>
+  </div>
+  <div id="{{ id }}" class="news-rail" data-feed="{{ feed }}" role="group" aria-roledescription="carousel" aria-label="{{ heading }}" tabindex="0"{% if not items %} aria-busy="true"{% endif %}>
+    {{ cards(id, items) }}
+    {% if not items %}{% for _ in range(4) %}<div class="news-skeleton" aria-hidden="true"><div class="news-card-media"></div><div class="news-skeleton-lines"><i></i><i></i><i></i></div></div>{% endfor %}{% endif %}
+  </div>
 </section>
 {%- endmacro %}
 {% block content %}
@@ -27,7 +37,7 @@
   <div class="tabPanel" id="panel-news" role="tabpanel" aria-labelledby="news-tab">
     {{ carousel('news','news-container','Jobs Recruitment','jobsSection') }}
     {{ carousel('news2','news-container2','Trending Job Updates','trendingSection') }}
-    <section class="feed-section"><div class="section-heading"><h2>Top JK &amp; Exam Bytes</h2>{{ status('gknews') }}</div>{{ slot('gknews','exam-bytes','gk-card') }}</section>
+    {{ carousel('gknews','exam-bytes','Top JK & Exam Bytes','examBytesSection') }}
     <section class="feed-section"><div class="section-heading"><h2>Job Notifications</h2>{{ status('news4') }}</div>{{ slot('news4','jobNotify','card p-3') }}</section>
     <section class="feed-section" id="lifestyleSection"><div class="section-heading"><h2>Latest Jobs in J&amp;K</h2>{{ status('news5') }}</div>{{ slot('news5','latestJK','card p-3') }}</section>
     <section class="feed-section" id="techSection"><div class="section-heading"><h2>Government Jobs – Detailed Table</h2>{{ status('news3') }}</div>{{ slot('news3','govtJobsTable','card p-3') }}</section>

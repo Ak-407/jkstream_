@@ -1,5 +1,9 @@
 const statusFor = name => document.querySelector('[data-status="' + name + '"]');
 const slots = [...document.querySelectorAll('[data-feed]')];
+const cardRails = slots.filter(slot => slot.matches('#panel-news .news-rail'));
+const railUpdates = [];
+const cardMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const cardHover = matchMedia('(hover: hover)');
 const pending = [];
 const scheduled = new Set();
 let refreshing = 0;
@@ -23,6 +27,8 @@ loadingLine.addEventListener('animationend', event => {
 
 async function refreshFeed(name) {
   const status = statusFor(name);
+  const rails = cardRails.filter(rail => rail.dataset.feed === name);
+  rails.forEach(rail => rail.setAttribute('aria-busy', 'true'));
   const finishLoad = beginNavbarLoad();
   try {
     const response = await fetch('/feeds/' + name);
@@ -31,15 +37,23 @@ async function refreshFeed(name) {
     fragment.innerHTML = await response.text();
     for (const template of fragment.content.querySelectorAll('template[data-slot]')) {
       const slot = document.getElementById(template.dataset.slot);
-      if (slot?.dataset.feed !== name || slot.contains(document.activeElement)) continue;
+      if (slot?.dataset.feed !== name) continue;
+      if (slot !== document.activeElement && slot.contains(document.activeElement)) continue;
+      if (rails.includes(slot) && !template.content.querySelector('.jk-card')) {
+        showEmptyRail(slot);
+        continue;
+      }
       const scroll = slot.scrollLeft;
       slot.replaceChildren(template.content);
       slot.scrollLeft = scroll;
+      if (rails.includes(slot)) slot.querySelectorAll('img').forEach(img => {
+        if (img.complete) finishCardImage(img);
+      });
     }
     const date = response.headers.get('X-Feed-Updated')?.slice(0, 10);
     if (status) status.textContent = (response.headers.get('X-Feed-Stale') ? 'Saved ' : 'Updated ') + (date || '');
-    updateRails();
   } catch {
+    rails.forEach(showEmptyRail);
     if (!status) return;
     const label = status.dataset.saved || status.textContent;
     status.dataset.saved = label;
@@ -53,6 +67,8 @@ async function refreshFeed(name) {
     };
     status.append(retry);
   } finally {
+    rails.forEach(rail => rail.removeAttribute('aria-busy'));
+    updateRails();
     finishLoad();
   }
 }
@@ -100,28 +116,112 @@ function fallbackImage(img) {
     img.src = '/static/story-fallback.webp';
   }
 }
-document.addEventListener('error', event => fallbackImage(event.target), true);
+function finishCardImage(img) {
+  if (!(img instanceof HTMLImageElement) || !img.parentElement?.matches('.news-card-media')) return;
+  if (!img.naturalWidth && !img.src.endsWith('/static/story-fallback.webp')) return;
+  const ratio = img.naturalWidth / img.naturalHeight;
+  img.hidden = !img.naturalWidth;
+  img.parentElement.classList.toggle('is-poster', ratio < 1.35 || ratio > 2.4);
+  img.parentElement.classList.add('is-ready');
+}
+document.addEventListener('load', event => finishCardImage(event.target), true);
+document.addEventListener('error', event => {
+  finishCardImage(event.target);
+  fallbackImage(event.target);
+}, true);
 // A hero image can finish before a deferred script executes.
 document.querySelectorAll('[data-feed] img').forEach(img => {
-  if (img.complete && !img.naturalWidth) fallbackImage(img);
+  if (img.complete) {
+    finishCardImage(img);
+    if (!img.naturalWidth) fallbackImage(img);
+  }
 });
 
-function updateRails() {
-  for (const control of document.querySelectorAll('[data-slide]')) {
-    const rail = document.getElementById(control.getAttribute('aria-controls'));
-    const end = rail.scrollWidth - rail.clientWidth - rail.scrollLeft;
-    control.disabled = Number(control.dataset.slide) < 0 ? rail.scrollLeft < 2 : end < 2;
-  }
+function showEmptyRail(rail) {
+  if (rail.querySelector('.jk-card')) return;
+  const message = document.createElement('p');
+  message.className = 'news-rail-empty';
+  message.textContent = 'No updates are available in this feed yet.';
+  rail.replaceChildren(message);
 }
-document.querySelectorAll('[data-slide]').forEach(control => {
-  control.onclick = () => {
-    const rail = document.getElementById(control.getAttribute('aria-controls'));
-    rail.scrollBy({left: Number(control.dataset.slide) * rail.clientWidth});
-  };
-});
-document.querySelectorAll('.news-rail').forEach(rail => rail.addEventListener('scroll', updateRails, {passive: true}));
+
+function updateRails() {
+  railUpdates.forEach(update => update());
+}
+
+function initCardRail(rail) {
+  const section = rail.closest('.feed-section');
+  const controls = section.querySelector('.rail-controls');
+  const previous = controls.querySelector('[data-slide="-1"]');
+  const next = controls.querySelector('[data-slide="1"]');
+  const toggle = controls.querySelector('[data-rotate]');
+  let visible = !('IntersectionObserver' in window);
+  let playing = !cardMotion.matches;
+  let timer;
+
+  function move(direction, wrap = false) {
+    const card = rail.querySelector('.jk-card');
+    if (!card?.nextElementSibling) return;
+    const stride = card.nextElementSibling.offsetLeft - card.offsetLeft;
+    if (stride <= 0) return;
+    const max = rail.scrollWidth - rail.clientWidth;
+    const at = rail.scrollLeft;
+    const step = direction > 0 ? Math.floor((at + 2) / stride) + 1 : Math.ceil((at - 2) / stride) - 1;
+    const restart = wrap && max - at < 2;
+    const left = restart ? 0 : Math.max(0, Math.min(max, step * stride));
+    rail.scrollTo({left, behavior: cardMotion.matches || restart ? 'instant' : 'smooth'});
+  }
+
+  function update() {
+    clearTimeout(timer);
+    const max = rail.scrollWidth - rail.clientWidth;
+    controls.hidden = !rail.clientWidth || max < 2 || !rail.querySelector('.jk-card');
+    previous.disabled = rail.scrollLeft < 2;
+    next.disabled = max - rail.scrollLeft < 2;
+    if (controls.hidden || !playing || !visible || document.hidden) return;
+    timer = setTimeout(() => {
+      const reading = section.contains(document.activeElement) && document.activeElement !== toggle;
+      if (!reading && !(cardHover.matches && rail.matches(':hover'))) move(1, true);
+      update();
+    }, 5500);
+  }
+
+  function setPlaying(value) {
+    playing = value;
+    toggle.dataset.playing = String(value);
+    const label = (value ? 'Pause' : 'Start') + ' automatic sliding in ' + rail.getAttribute('aria-label');
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
+    update();
+  }
+
+  previous.onclick = () => move(-1);
+  next.onclick = () => move(1);
+  toggle.onclick = () => setPlaying(!playing);
+  rail.addEventListener('keydown', event => {
+    if (event.target !== rail || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    move(event.key === 'ArrowRight' ? 1 : -1);
+  });
+  rail.addEventListener('scroll', update, {passive: true});
+  rail.addEventListener('pointerdown', () => clearTimeout(timer));
+  rail.addEventListener('pointerup', update);
+  rail.addEventListener('pointercancel', update);
+  rail.addEventListener('pointerleave', update);
+  document.addEventListener('visibilitychange', update);
+  cardMotion.addEventListener('change', () => { if (cardMotion.matches) setPlaying(false); });
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= .35;
+      update();
+    }, {threshold: [0, .35]});
+    observer.observe(rail);
+  }
+  setPlaying(playing);
+  return update;
+}
+for (const rail of cardRails) railUpdates.push(initCardRail(rail));
 window.addEventListener('resize', updateRails);
-updateRails();
 
 const ticker = document.getElementById('headlineTicker');
 function advanceTicker() {
