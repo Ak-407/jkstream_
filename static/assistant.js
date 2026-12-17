@@ -78,6 +78,7 @@
     input.value = '';
     ask(text);
   };
+  chat.querySelectorAll('[data-prompt]').forEach(button => { button.onclick = () => ask(button.textContent); });
   if (isWidget) {
     const launch = document.getElementById('chat-launch');
     launch.onclick = () => {
@@ -87,18 +88,11 @@
     };
     chat.querySelector('.chat-close-btn').onclick = () => chat.close();
     chat.onclose = () => { launch.setAttribute('aria-expanded','false'); launch.focus(); };
-    chat.querySelectorAll('[data-prompt]').forEach(button => { button.onclick = () => ask(button.textContent); });
     return;
   }
 
-  function startChat() {
-    document.getElementById('hero').hidden = true;
-    chat.hidden = false;
-    input.focus();
-  }
-  document.getElementById('start-chat').onclick = startChat;
   if (location.hash === '#resume') {
-    startChat();
+    input.focus();
     input.value = 'How can I improve my resume?';
   }
   input.onkeydown = event => {
@@ -139,6 +133,7 @@
     if (!file || picker.disabled) return;
     const status = document.getElementById('file-status');
     picker.disabled = true;
+    chat.querySelectorAll('.chat-intro, .chat-prompts').forEach(part => { part.hidden = true; });
     status.textContent = 'Reading notice…';
     const body = new FormData();
     body.append('file',file);

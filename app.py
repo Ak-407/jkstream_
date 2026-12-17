@@ -615,7 +615,7 @@ def index4():
 from time import monotonic
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
-from datetime import timezone
+from datetime import timedelta, timezone
 
 _feed_cache = {}
 
@@ -668,7 +668,7 @@ FEED_SOURCES = {
 }
 _feed_locks = {key: Lock() for key in FEED_SOURCES}
 FEED_SECTIONS = {
-    "news": ("hero-main", "hero-side", "news-container"),
+    "news": ("news-container",),
     "news2": ("news-container2",), "news3": ("govtJobsTable",),
     "news4": ("headlineTicker", "jobNotify"), "news5": ("latestJK",), "gknews": ("exam-bytes",),
 }
@@ -678,6 +678,25 @@ FEED_SECTIONS = {
 def saved_image_urls():
     path = ROOT / "data" / "feed-images.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+@app.template_filter("deadline_label")
+def deadline_label(value, updated=None):
+    """Keep dates meaningful after a publisher response is cached overnight."""
+    label = str(value or "").strip()
+    explicit = re.match(r"^\d{1,2}[-/]\d{1,2}[-/]\d{4}", label)
+    if explicit:
+        return explicit.group()
+    if label.lower() not in ("today", "tomorrow"):
+        return label or "See notice"
+    try:
+        india = timezone(timedelta(hours=5, minutes=30))
+        day = datetime.fromisoformat(updated).astimezone(india).date()
+    except (TypeError, ValueError):
+        return "See notice"
+    if label.lower() == "tomorrow":
+        day += timedelta(days=1)
+    return day.strftime("%d-%m-%Y")
 
 
 @app.template_filter("feed_image")
@@ -712,7 +731,8 @@ def feed_cards(feed):
     data = app.make_response(public_feed(feed, *FEED_SOURCES[feed]))
     if data.status_code != 200:
         return "", data.status_code
-    html = render_template("feed_fragments.html", sections=FEED_SECTIONS[feed], items=data.get_json())
+    html = render_template("feed_fragments.html", sections=FEED_SECTIONS[feed], items=data.get_json(),
+                           updated=data.headers.get("X-Feed-Updated"))
     response = app.make_response(html)
     for key in ("Cache-Control", "X-Feed-Updated", "X-Feed-Stale"):
         if key in data.headers:

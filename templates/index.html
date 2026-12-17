@@ -1,8 +1,14 @@
 {% extends 'base.html' %}
 {% from 'feed_cards.html' import cards %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/index.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='css/front-page.css') }}">{% endblock %}
+{% block styles %}
+<meta name="description" content="Search Jammu and Kashmir jobs by district, track government recruitment and exam notices, and prepare with mock tests and resume tools.">
+<link rel="preload" as="image" href="/static/dal-lake.webp">
+<link rel="stylesheet" href="/static/css/front-page.css">
+<link rel="stylesheet" href="/static/css/chat.css">
+{% endblock %}
+
 {% macro slot(feed, id, classes='') -%}
-<div id="{{ id }}" class="{{ classes }}" data-feed="{{ feed }}">{{ cards(id, snapshots.get(feed,{}).get('items',[])) }}</div>
+<div id="{{ id }}" class="{{ classes }}" data-feed="{{ feed }}">{{ cards(id, snapshots.get(feed,{}).get('items',[]), snapshots.get(feed,{}).get('updated')) }}</div>
 {%- endmacro %}
 {% macro status(feed) -%}
 <small class="feed-status" data-status="{{ feed }}">{% if snapshots.get(feed) %}Saved {{ snapshots[feed].updated[:10] }}{% else %}Checking publisher…{% endif %}</small>
@@ -12,9 +18,9 @@
 <section id="{{ section }}" class="feed-section" aria-labelledby="{{ id }}-heading">
   <div class="section-heading"><div><h2 id="{{ id }}-heading">{{ heading }}</h2>{{ status(feed) }}</div>
     <div class="rail-controls" hidden>
-      <button type="button" data-slide="-1" aria-controls="{{ id }}" aria-label="Previous card in {{ heading }}"><span aria-hidden="true">‹</span></button>
-      <button type="button" data-rotate aria-controls="{{ id }}" aria-label="Pause automatic sliding in {{ heading }}"><span aria-hidden="true"></span></button>
-      <button type="button" data-slide="1" aria-controls="{{ id }}" aria-label="Next card in {{ heading }}"><span aria-hidden="true">›</span></button>
+      <button type="button" data-slide="-1" aria-controls="{{ id }}" aria-label="Previous card in {{ heading }}">{{ icon('left',18) }}</button>
+      <button type="button" data-rotate aria-controls="{{ id }}" aria-label="Play slideshow in {{ heading }}">{{ icon('play',14) }}{{ icon('pause',14) }}</button>
+      <button type="button" data-slide="1" aria-controls="{{ id }}" aria-label="Next card in {{ heading }}">{{ icon('right',18) }}</button>
     </div>
   </div>
   <div id="{{ id }}" class="news-rail" data-feed="{{ feed }}" role="group" aria-roledescription="carousel" aria-label="{{ heading }}" tabindex="0"{% if not items %} aria-busy="true"{% endif %}>
@@ -23,35 +29,99 @@
   </div>
 </section>
 {%- endmacro %}
+
 {% block content %}
-<div class="jk-main-wrapper">
-{% if session.username %}<div class="alert alert-success rounded-pill">Welcome back, <strong>{{ session.username.split('@')[0] }}</strong>!</div>{% endif %}
-{% include 'streamchat.html' %}
-<section class="hero-shell" id="latestSection">
-  <div class="hero-header"><div class="hero-title"><h1>Top Stories</h1><span>JK Stream Front Page</span></div><div class="hero-badge-live"><span class="dot"></span> Updates</div></div>
-  <div class="row g-3"><div class="col-lg-8">{{ slot('news','hero-main','hero-main-card') }}</div><div class="col-lg-4">{{ slot('news','hero-side','hero-side-list') }}</div></div>
-  <div class="ticker-card"><span class="ticker-label">⚡ Breaking</span>{{ slot('news4','headlineTicker','headline-ticker') }}<button type="button" id="ticker-pause" aria-label="Pause breaking headlines">❚❚</button><button type="button" id="ticker-next" aria-label="Next breaking headline">›</button></div>
+<section class="hero" id="latestSection" aria-labelledby="hero-title">
+  <div class="wrap hero-inner">
+    <h1 id="hero-title">Find your next job in<br><span>Jammu &amp; Kashmir</span></h1>
+    <p>Explore local jobs, government vacancies and exam updates.</p>
+    <form role="search" class="finder" id="job-finder" action="#jobsSection">
+      <label class="keyword">{{ icon('search',22) }}<input type="search" name="keyword" placeholder="Job title or company" aria-label="Job title or company" maxlength="120"></label>
+      <label class="place">{{ icon('pin',21) }}<select name="district" aria-label="Choose district">
+        <option value="">All districts</option>
+        {% for d in districts %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+      </select>{{ icon('down',17) }}</label>
+      <button class="primary-action" type="submit">Search jobs</button>
+    </form>
+    <div class="quick-search"><span>Popular</span>
+      {% for term in ['JKSSB','Teaching','Banking','Engineering'] %}<button type="button" data-term="{{ term }}">{{ term }}</button>{% endfor %}
+    </div>
+  </div>
 </section>
-<div class="tabContainer mt-4">
-  <div class="buttonContainer" role="tablist" aria-label="Job feeds"><button type="button" id="news-tab" role="tab" aria-selected="true" aria-controls="panel-news">JK News</button><button type="button" id="global-tab" role="tab" aria-selected="false" aria-controls="panel-global" tabindex="-1">Global Jobs</button></div>
-  <div class="tabPanel" id="panel-news" role="tabpanel" aria-labelledby="news-tab">
-    {{ carousel('news','news-container','Jobs Recruitment','jobsSection') }}
-    {{ carousel('news2','news-container2','Trending Job Updates','trendingSection') }}
-    {{ carousel('gknews','exam-bytes','Top JK & Exam Bytes','examBytesSection') }}
-    <section class="feed-section"><div class="section-heading"><h2>Job Notifications</h2>{{ status('news4') }}</div>{{ slot('news4','jobNotify','card p-3') }}</section>
-    <section class="feed-section" id="lifestyleSection"><div class="section-heading"><h2>Latest Jobs in J&amp;K</h2>{{ status('news5') }}</div>{{ slot('news5','latestJK','card p-3') }}</section>
-    <section class="feed-section" id="techSection"><div class="section-heading"><h2>Government Jobs – Detailed Table</h2>{{ status('news3') }}</div>{{ slot('news3','govtJobsTable','card p-3') }}</section>
+<div class="bulletin">
+  <div class="wrap ticker-card">
+    <a class="ticker-label" href="#notifications" aria-label="Latest updates">{{ icon('speaker',20) }}<span>Latest updates</span></a>
+    {{ slot('news4','headlineTicker','headline-ticker') }}
+    <div class="rail-controls">
+      <button type="button" id="ticker-prev" aria-label="Previous headline">{{ icon('left',18) }}</button>
+      <button type="button" id="ticker-pause" aria-label="Pause headlines">{{ icon('play',13) }}{{ icon('pause',13) }}</button>
+      <button type="button" id="ticker-next" aria-label="Next headline">{{ icon('right',18) }}</button>
+    </div>
+  </div>
+</div>
+<div class="wrap content-area">
+  <section id="jobsSection" class="openings" aria-labelledby="jobs-title">
+    <div class="jobs-heading">
+      <h2 id="jobs-title" tabindex="-1">Latest jobs</h2>
+      <div class="job-filters" role="group" aria-label="Filter jobs">
+        {% for key,label in [('all','All jobs'),('local','J&K jobs'),('government','Government'),('global','Global jobs')] %}
+          <button type="button" data-filter="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>
+        {% endfor %}
+      </div>
+      <button type="button" class="saved-jobs" data-filter="saved" aria-pressed="false">{{ icon('bookmark',18) }}Saved<span id="saved-count" hidden></span></button>
+    </div>
+    <div id="search-summary" hidden><span role="status"></span><button id="clear-search" type="button">Clear search {{ icon('close',15) }}</button></div>
+    <div id="matching">
+      <div class="openings-grid" id="job-grid"></div>
+      <div class="job-empty" hidden><div>{{ icon('bookmark',28) }}</div><h3></h3><p></p><button type="button" class="primary-action">Browse all jobs</button></div>
+      <button type="button" id="more-jobs" hidden>Show more jobs {{ icon('down',18) }}</button>
+      <div id="district-more" hidden><h3></h3><div id="extra-openings" aria-live="polite"></div></div>
+    </div>
+    <noscript><a href="#updates">Browse all job and news listings</a></noscript>
+    <template id="job-template">
+      <article class="opening">
+        <div class="opening-head">
+          <span class="emblem">{{ icon('briefcase',26) }}</span>
+          <div class="opening-title"><h3><a></a></h3><span></span></div>
+          <button class="save-job icon-btn" type="button" aria-pressed="false">{{ icon('bookmark',20) }}</button>
+        </div>
+        <div class="opening-meta"><span>{{ icon('pin',16) }}<span></span></span><span>{{ icon('calendar',16) }}<span></span></span></div>
+        <div class="opening-footer"><span class="tag"></span><span class="view-job" aria-hidden="true">View details {{ icon('arrow',16) }}</span></div>
+      </article>
+    </template>
+    <div id="panel-global" class="surface" hidden>
+      <p>Explore openings around the world on Google Careers.</p>
+      <form id="search-form"><input name="query" type="search" id="searchQuery" placeholder="Job title or keyword" aria-label="Global job title or keyword" required><button class="primary-action">Search jobs</button></form>
+      <div id="search-results" aria-live="polite"></div><a href="/linkedin">Browse LinkedIn Jobs {{ icon('external',16) }}</a>
+    </div>
+  </section>
+  <div class="resource-links">
+    {% for path,label,artwork in [('/job-posting','Community jobs','building'),('/exam','Mock tests','exam'),('/resume','Resume analysis','file'),('/chatmodel','Ask StreamChat','spark')] %}
+      <a href="{{ path }}">{{ icon(artwork,22) }}{{ label }}{{ icon('arrow',18) }}</a>
+    {% endfor %}
+  </div>
+  <div id="panel-news">
+    <div id="updates" class="news-header"><h2>News &amp; updates</h2><a href="#sportsSection">Browse by district {{ icon('arrow',17) }}</a></div>
+    <div class="updates-grid">
+      <section id="notifications" class="surface"><div class="section-heading"><h2>Job notifications</h2>{{ status('news4') }}</div>{{ slot('news4','jobNotify') }}</section>
+      <section id="lifestyleSection" class="surface"><div class="section-heading"><h2>J&amp;K openings</h2>{{ status('news5') }}</div>{{ slot('news5','latestJK') }}</section>
+    </div>
+    {{ carousel('news2','news-container2','Trending in J&K','trendingSection') }}
+    {{ carousel('news','news-container','Recruitment & top stories','storiesSection') }}
+    {{ carousel('gknews','exam-bytes','Jobs & exam updates','examBytesSection') }}
+    <section class="feed-section" id="techSection"><div class="section-heading"><h2>Government recruitment</h2>{{ status('news3') }}</div>{{ slot('news3','govtJobsTable','surface') }}</section>
     <section class="feed-section" id="sportsSection">
-      <div class="section-heading"><h2>District-wise Jobs in J&amp;K</h2><small>Choose your district</small></div>
-      <div class="districts-grid">{% for d in districts %}<button type="button" class="btn btn-pill district-btn {{ 'btn-primary' if loop.index0 < 7 else ('btn-danger' if loop.index0 < 15 else 'btn-warning') }}" data-district="{{ d|lower }}">{{ d }}</button>{% endfor %}</div>
-      <div class="card p-3" id="districtJobBox" hidden><button class="btn btn-dark btn-pill" id="district-back">← Back to districts</button><h3 id="districtTitle" tabindex="-1"></h3><div id="district-results" aria-live="polite"></div></div>
+      <div class="section-heading"><h2>Jobs by district</h2></div>
+      <div class="districts-grid">{% for d in districts %}<button type="button" class="district-btn" data-district="{{ d|lower }}">{{ d }}</button>{% endfor %}</div>
+      <div class="surface" id="districtJobBox" hidden><button id="district-back">← Back to districts</button><h3 id="districtTitle" tabindex="-1"></h3><div id="district-results" aria-live="polite"></div></div>
     </section>
   </div>
-  <div class="tabPanel" id="panel-global" role="tabpanel" aria-labelledby="global-tab" hidden>
-    <div class="section-heading"><h2>Search Global Jobs</h2><small>Google Careers</small></div>
-    <form id="search-form"><label for="searchQuery" class="form-label">Job title or keyword</label><div class="input-group mb-3"><input name="query" type="search" id="searchQuery" placeholder="e.g. Software engineer" class="form-control" required><button class="btn btn-success">Search jobs</button></div></form>
-    <div id="search-results" aria-live="polite"></div><a href="/linkedin">Search LinkedIn Jobs ↗</a>
-  </div>
-</div></div>
+</div>
+{% include 'streamchat.html' %}
+<div id="save-notice" role="status"></div>
 {% endblock %}
-{% block scripts %}<script defer src="{{ url_for('static',filename='front-page.js') }}"></script><script defer src="{{ url_for('static',filename='assistant.js') }}"></script>{% endblock %}
+{% block scripts %}
+<script defer src="/static/front-page.js"></script>
+<script defer src="/static/jobs.js"></script>
+<script defer src="/static/assistant.js"></script>
+{% endblock %}

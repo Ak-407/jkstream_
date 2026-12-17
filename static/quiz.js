@@ -6,6 +6,7 @@ const submit = document.getElementById('quiz-submit');
 let page = 0;
 function showPage(index, moveFocus = true) {
   page = index;
+  document.getElementById('progress').value = page + 1;
   questions.forEach((q,i) => { q.hidden = page !== i; });
   back.hidden = page === 0;
   next.hidden = page === questions.length - 1;

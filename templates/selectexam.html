@@ -1,12 +1,28 @@
 {% extends 'base.html' %}
-{% block title %}Mock Tests · JK Stream{% endblock %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/selectexam.css') }}">{% endblock %}
+{% block title %}Mock tests · JK Stream{% endblock %}
 {% block content %}
-<h1 class="title">Welcome to Mock Test</h1>
-<ol class="articles">{% for name, questions in exams.items() %}
-  <li class="articles__article" style="--animation-order:{{ loop.index }}"><a class="articles__link" href="{{ url_for('test',test_type=name) }}">
-    {% for side in ['lhs','rhs'] %}<div class="articles__content articles__content--{{ side }}"{% if side == 'rhs' %} aria-hidden="true"{% endif %}>
-      <h2 class="articles__title">{{ name }} Mock Test</h2><div class="articles__footer"><span>Practice</span><span>{{ questions|length }} questions</span></div>
-    </div>{% endfor %}
-  </a></li>{% endfor %}
-</ol>{% endblock %}
+<section class="wrap exam-list">
+  <div class="tool-banner">
+    <h1>Mock tests</h1>
+    <p>Choose an exam to practise. See your score as soon as you finish.</p>
+  </div>
+  <div class="course-search">
+    <h2>All tests <span id="test-count">{{ exams|length }}</span></h2>
+    <label>{{ icon('search') }}<input type="search" placeholder="Search tests" id="test-search" aria-label="Search mock tests"></label>
+  </div>
+  <ul class="test-grid">
+    {% for name, questions in exams.items() %}
+      {% set symbol = 'code' if name in ['Web Development','Machine Learning'] else 'health' if name == 'MBBS' else 'shield' if name in ['JKPSI','JKSSB Sub Inspector','JK Fire & Emergency Service'] else 'school' if name in ['JEE','GATE'] or name.startswith('CUSR') else 'bank' %}
+      <li data-symbol="{{ symbol }}">
+        <a class="test-choice" href="{{ url_for('test',test_type=name) }}">
+          <span class="tool-icon">{{ icon(symbol,25) }}</span>
+          <h3>{{ name }}</h3>
+          <div><span>{{ questions|length }} questions</span><span>Start test {{ icon('arrow',17) }}</span></div>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+  <p id="no-tests" hidden role="status">No tests found. Try a different exam name.</p>
+</section>
+{% endblock %}
+{% block scripts %}<script defer src="/static/tools.js"></script>{% endblock %}

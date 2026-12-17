@@ -1,55 +1,96 @@
+{% from 'icons.html' import icon %}
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-  <title>{% block title %}JK Stream – Jobs, News &amp; Updates{% endblock %}</title>
-  <link rel="icon" href="{{ url_for('static', filename='logo.webp') }}">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ url_for('static', filename='fonts/exo-2.woff2') }}">
-  <link rel="stylesheet" href="{{ url_for('static',filename='vendor/bootstrap.min.css') }}">
-  {% block styles %}{% endblock %}
-  <link rel="stylesheet" href="{{ url_for('static',filename='css/jk-shell.css') }}">
-  <script defer src="{{ url_for('static',filename='navigation.js') }}"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#ffffff">
+  <title>{% block title %}JK Stream – Jobs, News &amp; Updates in Jammu &amp; Kashmir{% endblock %}</title>
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/static/fonts/plus-jakarta-sans.woff2">
+  <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/css/jk-shell.css">
+  {% block styles %}{% if request.endpoint != 'index' %}<link rel="stylesheet" href="/static/css/tools.css">{% endif %}{% endblock %}
+  <script defer src="/static/navigation.js"></script>
 </head>
 <body class="page-{{ request.endpoint }}">
 <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
-{% set links = [('/','Home','','index'),('/exam','Mock Test','Practice','indexexam test submit'),('/resume','Resume','Tools','handle_resume'),('/chatmodel','Ask Me','🤖','chatmodelshow'),('/jobform','Post a Job','💼','index5 index6')] %}
-{% macro nav_links() -%}
-  {% for path, label, suffix, endpoints in links %}
-  <a href="{{ path }}"{% if request.endpoint in endpoints.split() %} class="active" aria-current="page"{% endif %}>{{ label }}{% if suffix %} <span>{{ suffix }}</span>{% endif %}</a>
-  {% endfor %}
+{% set member = session.get('_user_id') %}
+{% set username = (session.get('username') or 'Member').split('@')[0] %}
+{% set job_links = [('/#jobsSection','Latest jobs','briefcase'),('/#government','Government jobs','bank'),('/#sportsSection','Jobs by district','pin'),('/#global','Global jobs','globe'),('/job-posting','Community jobs','building'),('/#saved','Saved jobs','bookmark')] %}
+{% macro brand() -%}
+<a class="brand" href="/" aria-label="JKStream home"><img src="/static/mark.svg" alt="" width="46" height="41"><span>JK<span>Stream</span></span></a>
 {%- endmacro %}
-<header class="jk-navbar-wrapper">
+{% macro nav_link(path,label,endpoints,artwork='') -%}
+<a href="{{ path }}"{% if request.endpoint in endpoints.split() %} aria-current="page"{% endif %}>{% if artwork %}{{ icon(artwork,18) }}{% endif %}{{ label }}</a>
+{%- endmacro %}
+{% macro tools() %}
+  {{ nav_link('/exam','Mock Tests','indexexam test submit') }}
+  {{ nav_link('/resume','Resume Tools','handle_resume') }}
+  {{ nav_link('/chatmodel','Ask AI','chatmodelshow','spark') }}
+{% endmacro %}
+{% macro account() -%}
+{% if member %}
+<form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="login-link" type="submit">Sign out</button></form>
+{% else %}
+<a class="login-link" href="/login">Log in</a>
+{% endif %}
+{%- endmacro %}
+<header class="site-header">
   <div id="loading-bar" data-state="finishing" aria-hidden="true"></div>
-  <div class="headernav">
-    <a class="logonav" href="/"><img src="{{ url_for('static',filename='logo.webp') }}" width="46" height="46" alt=""><span>JK STREAM<span class="dot"></span></span></a>
-    <nav class="navbarnav" aria-label="Main navigation">{{ nav_links() }}</nav>
-    <div class="auth-area">
-      {% if request.endpoint == "chatmodelshow" %}<button type="button" id="chat-theme" class="btn btn-sm btn-pill btn-login" aria-label="Dark appearance" aria-pressed="false">◐</button>{% endif %}
-      {% if session.get('_user_id') %}<span class="welcome-chip">{{ session.username.split('@')[0] }}</span><form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-login btn-pill" type="submit">Logout</button></form>
-      {% else %}<a class="btn btn-sm btn-login btn-pill" href="/login">Login</a><a class="btn btn-sm btn-register btn-pill" href="/register">Register</a>{% endif %}
-      <button type="button" class="btn btn-dark btn-pill mobile-menu-btn" id="menuBtn" aria-controls="overlay" aria-expanded="false" aria-label="Open navigation">☰</button>
+  <div class="wrap header-inner">
+    {{ brand() }}
+    <nav class="primary-nav" aria-label="Main navigation">
+      {{ nav_link('/','Home','index') }}
+      <details class="job-menu">
+        <summary{% if request.endpoint in ['index5','index6'] %} class="current"{% endif %}>Jobs {{ icon('down',16) }}</summary>
+        <div class="job-links">
+          {% for path,label,artwork in job_links %}{{ nav_link(path,label,'',artwork) }}{% endfor %}
+        </div>
+      </details>
+      {{ tools() }}
+    </nav>
+    <div class="header-actions">
+      {% if request.endpoint == 'chatmodelshow' %}
+        <button type="button" id="chat-theme" class="icon-btn" aria-label="Dark appearance" aria-pressed="false">{{ icon('moon') }}{{ icon('sun') }}</button>
+      {% endif %}
+      {% if member %}<span class="member-name">{{ username }}</span>{% endif %}
+      {{ account() }}
+      <a class="primary-action post-link" href="/jobform">{{ icon('plus',18) }}Post a Job</a>
+      {% if request.endpoint == 'index' %}<button type="button" class="chat-launch" id="chat-launch" aria-label="Open StreamChat" aria-controls="chat-box" aria-expanded="false">{{ icon('chat',27) }}</button>{% endif %}
+      <button type="button" class="icon-btn" id="menuBtn" aria-controls="overlay" aria-expanded="false" aria-label="Open navigation">{{ icon('menu',24) }}</button>
     </div>
   </div>
 </header>
-<dialog class="overlay" id="overlay" aria-label="Navigation"><nav class="overlay-content" aria-label="Mobile navigation">
-  {% if session.get('_user_id') %}<span class="menu-member">Signed in as {{ session.get('username') or 'Member' }}</span>{% endif %}
-  {{ nav_links() }}
-  {% if not session.get('_user_id') %}<a href="/register" class="menu-register">Register</a>{% endif %}
-  <button type="button" class="close-btn" id="closeMenu">Close menu</button>
-</nav></dialog>
+<dialog class="menu-drawer" id="overlay" aria-label="Navigation">
+  <div class="drawer-head">{{ brand() }}<button type="button" class="icon-btn" id="closeMenu" aria-label="Close menu">{{ icon('close',23) }}</button></div>
+  <nav aria-label="Mobile navigation">
+    {{ nav_link('/','Home','index','home') }}
+    {% for path,label,artwork in job_links %}{{ nav_link(path,label,'',artwork) }}{% endfor %}
+    {{ nav_link('/#updates','News & updates','','speaker') }}
+    {{ nav_link('/exam','Mock Tests','indexexam test submit','exam') }}
+    {{ nav_link('/resume','Resume Tools','handle_resume','file') }}
+    {{ nav_link('/chatmodel','Ask AI','chatmodelshow','spark') }}
+    <a class="primary-action" href="/jobform">{{ icon('plus',18) }}Post a Job</a>
+  </nav>
+  <div class="drawer-account">{% if member %}<span>{{ username }}</span>{% else %}<a href="/register">Create an account</a>{% endif %}{{ account() }}</div>
+</dialog>
 <main id="main">{% block content %}{% endblock %}</main>
-<footer class="jk-footer mt-4"><div class="container"><div class="row gy-3">
-  <div class="col-md-6"><div class="footer-logo mb-2">JK <span>STREAM</span></div><p>Jobs, exams and news from J&amp;K and across the globe.</p></div>
-  <div class="col-6 col-md-3"><div class="footer-title">Quick links</div><ul class="list-unstyled"><li><a href="/">Home</a></li><li><a href="/exam">Mock Tests</a></li><li><a href="/resume">Resume Tools</a></li></ul></div>
-  <div class="col-6 col-md-3"><div class="footer-title">Jobs &amp; support</div><ul class="list-unstyled"><li><a href="/#sportsSection">District openings</a></li><li><a href="/job-posting">Community job board</a></li><li><a href="/chatmodel">Ask StreamChat</a></li></ul></div>
-</div>
-  <section class="community-stats" aria-label="JK Stream community" data-community-stats="{{ url_for('site_stats') }}">
-    <p class="footer-title">JK Stream community</p>
-    <dl>{% for key,label in [('visitors','Visitors'),('accounts','Registered accounts'),('google','Google signups'),('facebook','Facebook signups')] %}
-      <div><dt>{{ label }}</dt><dd data-count="{{ key }}">—</dd></div>
-    {% endfor %}</dl>
-    <small data-count-note>Each browser counts once while it keeps its visitor cookie. Signups use the original registration method.</small>
-  </section>
-</div></footer>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>{{ brand() }}<p>Jobs, exams and local news from Jammu &amp; Kashmir and beyond.</p></div>
+      <div><h2>Browse</h2><a href="/#jobsSection">Latest jobs</a><a href="/#sportsSection">Jobs by district</a><a href="/#updates">News &amp; updates</a></div>
+      <div><h2>Career tools</h2><a href="/exam">Mock tests</a><a href="/resume">Resume tools</a><a href="/chatmodel">Ask StreamChat</a></div>
+      <div><h2>Community</h2><a href="/job-posting">Community jobs</a><a href="/jobform">Post a job</a>{% if not member %}<a href="/register">Create an account</a>{% else %}<a href="/#saved">Saved jobs</a>{% endif %}</div>
+    </div>
+    <section class="community-stats" aria-label="JK Stream community" data-community-stats="{{ url_for('site_stats') }}">
+      <dl>{% for key,label in [('visitors','Visitors'),('accounts','Registered accounts'),('google','Google signups'),('facebook','Facebook signups')] %}
+        <div><dt>{{ label }}</dt><dd data-count="{{ key }}">—</dd></div>
+      {% endfor %}</dl>
+      <small data-count-note>Visits are counted per browser. Signups reflect the original registration method.</small>
+    </section>
+  </div>
+</footer>
 {% block scripts %}{% endblock %}
 </body></html>

@@ -1,6 +1,5 @@
 {% extends 'base.html' %}
 {% block title %}Post a job · JK Stream{% endblock %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/jobform.css') }}">{% endblock %}
 {% macro field(name,label,limit,example='') %}
 <div class="mb-3">
   <label for="{{ name }}" class="form-label">{{ label }}</label>

@@ -1,60 +1,52 @@
 {% extends 'base.html' %}
-{% block title %}Resume analysis · JK Stream{% endblock %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/resume.css') }}">{% endblock %}
+{% block title %}Resume tools · JK Stream{% endblock %}
 {% block content %}
-<div class="ats-wrapper">
-
-    <h1 class="section-title">Resume Category & ATS Analysis</h1>
-    <p class="text-center text-muted">Upload resume to get scores & smart job matches.</p>
-
-    {% if error %}
-    <div class="alert alert-danger">{{ error }}</div>
+<section class="wrap resume-tools">
+  <div class="tool-banner">
+    <h1>Resume tools</h1>
+    <p>Check your skills, review keywords and find matching roles.</p>
+  </div>
+  <div class="resume-layout">
+    <div class="analysis-card">
+      <h2>Analyse your resume</h2>
+      {% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
+      <form action="/resume" method="POST" enctype="multipart/form-data">
+        <label for="resume" class="drop-file">
+          <span class="tool-icon">{{ icon('upload',25) }}</span>
+          <strong id="file-title">Choose a file or drop it here</strong>
+          <span>PDF, DOCX or TXT</span>
+          <input id="resume" name="resume" type="file" accept=".pdf,.docx,.txt" required>
+        </label>
+        <button class="primary-action" type="submit">Analyse resume {{ icon('arrow',18) }}</button>
+      </form>
+    </div>
+    <aside class="analysis-card">
+      <span class="tool-icon">{{ icon('spark',24) }}</span>
+      <h2>Improve your resume</h2>
+      <p>Ask StreamChat for help writing a summary or describing your experience for a specific role.</p>
+      <a href="/improveresume">Get writing tips {{ icon('arrow',18) }}</a>
+    </aside>
+  </div>
+  {% if resume_text %}
+  <section class="analysis-card resume-report" id="analysis" tabindex="-1">
+    <h2>Your analysis</h2>
+    {% if category %}<p>Predicted category <strong>{{ category }}</strong></p>{% endif %}
+    <h3>Keyword coverage · {{ ats_score_keywords }}%</h3>
+    <progress value="{{ ats_score_keywords }}" max="100" aria-label="Keyword coverage"></progress>
+    <p>This score measures how many Python, machine learning and data science keywords appear in your resume.</p>
+    <h3>Experience</h3><p>{{ experience|join(', ') if experience else 'No experience detected' }}</p>
+    <h3>Skills</h3><p>{{ skills|join(', ') if skills else 'No skills detected' }}</p>
+    {% if ai_matches %}
+      <h3>Top job matches</h3>
+      {% for m in ai_matches %}<article>
+        <h4>{{ m.title }} · {{ m.score }}%</h4>
+        <p>{{ m.description }}</p>
+        {% if m.matching_skills %}<p>Matching skills · {{ m.matching_skills|join(', ') }}</p>{% endif %}
+      </article>{% endfor %}
     {% endif %}
-
-    <!-- Upload Form -->
-    <form action="/resume" method="POST" enctype="multipart/form-data">
-        <label class="form-label fw-bold" for="resume">Upload Resume (PDF / DOCX / TXT)</label>
-        <input type="file" class="form-control mb-3" id="resume" name="resume" accept=".pdf,.docx,.txt" required>
-        <button type="submit" class="upload-btn">Analyze Resume</button>
-    </form>
-
-    {% if resume_text %}
-    <hr>
-
-    {% if category %}
-    <h4 class="text-center fw-bold">Prediction Result</h4>
-    <p class="text-center bg-danger-subtle p-2 rounded-3">
-        Predicted Category: <strong class="text-danger">{{ category }}</strong>
-    </p>
-
-    {% endif %}
-
-    <div class="score-box"><h3>Keyword-based ATS score</h3><p class="fs-5 fw-bold">{{ ats_score_keywords }}%</p><small>Keyword coverage for Python, machine learning and data science.</small></div><hr>
-<!-- AI MATCHES -->
-{% if ai_matches %}
-<div class="ats-wrapper" style="max-width:900px;">
-    <h4 class="fw-bold">Top AI Job Matches</h4>
-    <ul>
-        {% for m in ai_matches %}
-        <li class="mb-2">
-            <strong>{{ m.title }}</strong> — Score: {{ m.score }}%<br>
-            <small>{{ m.description }}</small><br>
-            {% if m.matching_skills %}
-            <small>Matched skills: {{ m.matching_skills|join(', ') }}</small>
-            {% endif %}
-        </li>
-        {% endfor %}
-    </ul>
-</div>
-{% endif %}
-
-<h4 class="fw-bold">Extracted Information</h4>
-    <p><strong>Experience:</strong> {{ experience|join(", ") if experience else "Not Found" }}</p>
-    <p><strong>Skills:</strong> {{ skills|join(", ") if skills else "Not Found" }}</p>
-
-    <h5 class="fw-bold mt-3">Extracted Resume Text</h5>
-    <textarea aria-label="Extracted resume text" rows="10" readonly>{{ resume_text }}</textarea>
-    {% endif %}
-<a class="resume-btn d-inline-block" href="/improveresume">Improve Resume</a>
-</div>
+    <details><summary>Extracted resume text</summary><textarea aria-label="Extracted resume text" rows="10" readonly>{{ resume_text }}</textarea></details>
+  </section>
+  {% endif %}
+</section>
 {% endblock %}
+{% block scripts %}<script defer src="/static/tools.js"></script>{% endblock %}

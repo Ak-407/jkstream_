@@ -1,12 +1,31 @@
 {% extends 'base.html' %}
-{% block title %}Ask Me · JK Stream{% endblock %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/chatmodel.css') }}">{% endblock %}
+{% block title %}Ask StreamChat · JK Stream{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/chat.css">{% endblock %}
 {% block content %}
-<section class="hero" id="hero"><h1>Your Intelligent AI Companion</h1><p>Ask about jobs, exams, interviews and resume preparation.</p><button class="button" id="start-chat">Start chatting →</button></section>
-<section id="chat-container" class="chat-container" data-chat="/chatmodel" aria-label="Career assistant" hidden>
-  <div class="messages" data-messages role="log" aria-live="polite"><div class="message bot-message"><div class="bubble">Hello! I'm the JK Stream assistant. What are you working on?</div></div></div>
-  <div class="file-upload" id="file-upload"><input type="file" id="file-input" class="visually-hidden" accept="image/*,application/pdf"><label class="file-label" for="file-input">↑ Upload a notice</label><span id="file-status" role="status">Image or PDF</span></div>
-  <form class="input-area" data-chat-form><label class="visually-hidden" for="user-input">Your question</label><textarea data-chat-input id="user-input" class="input-field" rows="1" maxlength="10000" placeholder="Type your message…" required></textarea><button class="button" data-send>Send</button><button type="button" id="voice-btn" class="button" aria-label="Dictate message" hidden>🎤</button></form>
-</section>
+<div class="wrap assistant-layout">
+  <section id="chat-container" class="chat-container" data-chat="/chatmodel" aria-label="Career assistant">
+    <div class="messages" data-messages role="log" aria-live="polite">
+      <div class="chat-intro">
+        {{ icon('spark',36) }}<h1>Ask StreamChat</h1>
+        <p>Get help with a job search, exam notice or interview.</p>
+      </div>
+      <div class="chat-prompts">
+        {% for prompt in ['Latest JKSSB updates', 'Latest JKPSC notices', 'How can I improve my resume?', 'How do I prepare for an interview?'] %}
+          <button type="button" class="prompt" data-prompt>{{ prompt }}{{ icon('external',16) }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="file-upload" id="file-upload">
+      <input type="file" id="file-input" class="visually-hidden" accept="image/*,application/pdf">
+      <label class="file-label" for="file-input">{{ icon('upload',17) }} Upload a notice</label><span id="file-status" role="status">Image or PDF</span>
+    </div>
+    <form class="input-area" data-chat-form>
+      <label class="visually-hidden" for="user-input">Your question</label>
+      <textarea data-chat-input id="user-input" rows="1" maxlength="10000" placeholder="Ask a question…" required></textarea>
+      <button type="button" id="voice-btn" aria-label="Dictate message" hidden>{{ icon('mic') }}</button>
+      <button data-send aria-label="Send message">{{ icon('send') }}</button>
+    </form>
+  </section>
+</div>
 {% endblock %}
-{% block scripts %}<script defer src="{{ url_for('static',filename='assistant.js') }}"></script>{% endblock %}
+{% block scripts %}<script defer src="/static/assistant.js"></script>{% endblock %}

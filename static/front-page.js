@@ -69,6 +69,7 @@ async function refreshFeed(name) {
   } finally {
     rails.forEach(rail => rail.removeAttribute('aria-busy'));
     updateRails();
+    document.dispatchEvent(new CustomEvent("feed-updated", {detail: name}));
     finishLoad();
   }
 }
@@ -92,24 +93,8 @@ function drain() {
   }
 }
 
-// Group slots by publisher. One response updates the hero, its side stories and its rail.
-if ('IntersectionObserver' in window) {
-  const seen = new Set();
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      const name = entry.target.dataset.feed;
-      if (!seen.has(name)) {
-        seen.add(name);
-        enqueue(name);
-      }
-      observer.unobserve(entry.target);
-    }
-  }, {rootMargin: '200px'});
-  slots.forEach(slot => observer.observe(slot));
-} else {
-  new Set(slots.map(slot => slot.dataset.feed)).forEach(enqueue);
-}
+// The top job list uses these feeds too. Keep requests bounded and reuse their results.
+['news2', 'news4', 'news3', 'news', 'gknews', 'news5'].forEach(enqueue);
 
 function fallbackImage(img) {
   if (img instanceof HTMLImageElement && img.closest('[data-feed]') && !img.src.endsWith('/static/story-fallback.webp')) {
@@ -129,7 +114,7 @@ document.addEventListener('error', event => {
   finishCardImage(event.target);
   fallbackImage(event.target);
 }, true);
-// A hero image can finish before a deferred script executes.
+// Cached images can finish before a deferred script executes.
 document.querySelectorAll('[data-feed] img').forEach(img => {
   if (img.complete) {
     finishCardImage(img);
@@ -156,7 +141,7 @@ function initCardRail(rail) {
   const next = controls.querySelector('[data-slide="1"]');
   const toggle = controls.querySelector('[data-rotate]');
   let visible = !('IntersectionObserver' in window);
-  let playing = !cardMotion.matches;
+  let playing = false;
   let timer;
 
   function move(direction, wrap = false) {
@@ -224,43 +209,27 @@ for (const rail of cardRails) railUpdates.push(initCardRail(rail));
 window.addEventListener('resize', updateRails);
 
 const ticker = document.getElementById('headlineTicker');
-function advanceTicker() {
-  const next = [...ticker.children].find(item => item.offsetLeft > ticker.scrollLeft + 2);
-  ticker.scrollTo({left: next?.offsetLeft || 0});
+function advanceTicker(direction = 1) {
+  if (!ticker.children.length) return;
+  const index = Math.round(ticker.scrollLeft / ticker.clientWidth);
+  const count = ticker.children.length;
+  ticker.scrollTo({left: ticker.clientWidth * ((index + direction + count) % count),
+                   behavior: cardMotion.matches ? 'instant' : 'smooth'});
 }
-document.getElementById('ticker-next').onclick = advanceTicker;
+document.getElementById('ticker-next').onclick = () => advanceTicker();
+document.getElementById('ticker-prev').onclick = () => advanceTicker(-1);
 const pauseTicker = document.getElementById('ticker-pause');
-let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let paused = cardMotion.matches;
 function setTickerState() {
-  pauseTicker.textContent = paused ? '▶' : '❚❚';
-  pauseTicker.setAttribute('aria-label', paused ? 'Play breaking headlines' : 'Pause breaking headlines');
+  pauseTicker.dataset.playing = String(!paused);
+  pauseTicker.setAttribute('aria-label', paused ? 'Play headlines' : 'Pause headlines');
 }
 setTickerState();
 pauseTicker.onclick = () => { paused = !paused; setTickerState(); };
+cardMotion.addEventListener('change', () => { if (cardMotion.matches) { paused = true; setTickerState(); } });
 setInterval(() => {
   if (!paused && !document.hidden && !ticker.parentElement.matches(':hover, :focus-within')) advanceTicker();
 }, 7000);
-
-const tabs = [...document.querySelectorAll('[role=tab]')];
-function openTab(active) {
-  tabs.forEach(tab => {
-    const selected = tab === active;
-    tab.setAttribute('aria-selected', String(selected));
-    tab.tabIndex = selected ? 0 : -1;
-    document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
-  });
-  updateRails();
-}
-tabs.forEach(tab => {
-  tab.onclick = () => openTab(tab);
-  tab.onkeydown = event => {
-    if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
-    event.preventDefault();
-    const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[1] : tabs.find(other => other !== tab);
-    openTab(next);
-    next.focus();
-  };
-});
 
 const inflight = new WeakMap();
 const searches = new Map();
@@ -275,7 +244,7 @@ function addLink(parent, title, href) {
   } catch { /* Some publishers omit the application link. */ }
 }
 
-async function search(box, path, source, next) {
+async function search(box, path, source, next, matches = () => true) {
   inflight.get(box)?.abort();
   const controller = new AbortController();
   inflight.set(box, controller);
@@ -295,16 +264,19 @@ async function search(box, path, source, next) {
       searches.set(path, result);
     }
     if (controller.signal.aborted) return;
-    box.textContent = result.jobs.length ? '' : 'No current openings were returned. ';
-    for (const job of result.jobs) {
+    const rows = result.jobs.filter(matches);
+    box.textContent = rows.length ? '' : 'No additional openings found. ';
+    for (const job of rows) {
       const article = document.createElement('article');
       article.className = 'notification-row';
+      const body = document.createElement('div');
       const title = document.createElement('h3');
       title.textContent = job.title || job.organization;
       const details = document.createElement('p');
       details.textContent = [job.place, ...(job.qualifications || []),
         ...Object.entries(job.details || {}).map(([key, value]) => key + ': ' + value)].filter(Boolean).join(' · ');
-      article.append(title, details);
+      body.append(title, details);
+      article.append(body);
       addLink(article, 'View opening ↗', job.apply_url || job.link || source);
       box.append(article);
     }
@@ -321,7 +293,7 @@ async function search(box, path, source, next) {
     const retry = document.createElement('button');
     retry.className = 'btn btn-outline-success btn-pill me-2';
     retry.textContent = 'Retry';
-    retry.onclick = () => search(box, path, source, next);
+    retry.onclick = () => search(box, path, source, next, matches);
     box.append(retry);
   } finally {
     finishLoad();
@@ -346,9 +318,12 @@ districtGrid.onclick = event => {
   const title = document.querySelector('#districtTitle');
   title.textContent = button.textContent + ' district jobs';
   title.focus();
-  const district = encodeURIComponent(button.dataset.district);
-  search(districtResults, '/api/jobs/' + district, 'https://www.freejobalert.com/search-jobs/jobs-in-' + district + '/');
+  districtSearch(districtResults, button.dataset.district);
 };
+function districtSearch(box, name, matches) {
+  const district = encodeURIComponent(name.toLowerCase());
+  search(box, '/api/jobs/' + district, 'https://www.freejobalert.com/search-jobs/jobs-in-' + district + '/', null, matches);
+}
 document.querySelector('#district-back').onclick = () => {
   inflight.get(districtResults)?.abort();
   districtBox.hidden = true;

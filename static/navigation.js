@@ -9,8 +9,26 @@ menu.addEventListener('close', () => {
   menuButton.setAttribute('aria-expanded', 'false');
   if (menuButton.offsetWidth) menuButton.focus();
 });
-matchMedia('(min-width: 993px)').addEventListener('change', event => {
+matchMedia('(min-width: 1060px)').addEventListener('change', event => {
   if (event.matches && menu.open) menu.close();
+});
+
+menu.addEventListener('click', event => {
+  if (event.target.closest('a')) menu.close();
+  if (event.target === menu && event.clientX < menu.getBoundingClientRect().left) menu.close();
+});
+const jobMenu = document.querySelector('.job-menu');
+document.addEventListener('click', event => {
+  if (!jobMenu.contains(event.target) || event.target.closest('a')) jobMenu.open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && jobMenu.open) {
+    jobMenu.open = false;
+    jobMenu.querySelector('summary').focus();
+  }
+});
+jobMenu.addEventListener('focusout', event => {
+  if (event.relatedTarget && !jobMenu.contains(event.relatedTarget)) jobMenu.open = false;
 });
 
 async function refreshCommunityStats(container) {
