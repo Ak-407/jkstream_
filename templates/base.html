@@ -4,9 +4,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#075e45">
   <title>{% block title %}JK Stream – Jobs, News &amp; Updates in Jammu &amp; Kashmir{% endblock %}</title>
-  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <link rel="icon" href="/static/logo.webp" type="image/webp">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="/static/fonts/plus-jakarta-sans.woff2">
   <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
   <link rel="stylesheet" href="/static/css/jk-shell.css">
@@ -19,21 +19,30 @@
 {% set username = (session.get('username') or 'Member').split('@')[0] %}
 {% set job_links = [('/#jobsSection','Latest jobs','briefcase'),('/#government','Government jobs','bank'),('/#sportsSection','Jobs by district','pin'),('/#global','Global jobs','globe'),('/job-posting','Community jobs','building'),('/#saved','Saved jobs','bookmark')] %}
 {% macro brand() -%}
-<a class="brand" href="/" aria-label="JKStream home"><img src="/static/mark.svg" alt="" width="46" height="41"><span>JK<span>Stream</span></span></a>
+<a class="brand" href="/" aria-label="JK Stream home">
+  <img src="/static/logo.webp" srcset="/static/logo.webp 96w, /static/story-fallback.webp 500w" sizes="(max-width: 760px) 47px, 62px" alt="" width="62" height="62">
+  <span>JK <span>Stream</span></span>
+</a>
 {%- endmacro %}
 {% macro nav_link(path,label,endpoints,artwork='') -%}
 <a href="{{ path }}"{% if request.endpoint in endpoints.split() %} aria-current="page"{% endif %}>{% if artwork %}{{ icon(artwork,18) }}{% endif %}{{ label }}</a>
 {%- endmacro %}
 {% macro tools() %}
-  {{ nav_link('/exam','Mock Tests','indexexam test submit') }}
-  {{ nav_link('/resume','Resume Tools','handle_resume') }}
+  {{ nav_link('/exam','Mock Tests','indexexam test submit','exam') }}
+  {{ nav_link('/resume','Resume Tools','handle_resume','file') }}
   {{ nav_link('/chatmodel','Ask AI','chatmodelshow','spark') }}
+{% endmacro %}
+{% macro job_navigation() %}
+  <div class="job-links">
+    <span class="menu-label">Browse jobs</span>
+    {% for path,label,artwork in job_links %}{{ nav_link(path,label,'index5' if path == '/job-posting' else '',artwork) }}{% endfor %}
+  </div>
 {% endmacro %}
 {% macro account() -%}
 {% if member %}
 <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="login-link" type="submit">Sign out</button></form>
 {% else %}
-<a class="login-link" href="/login">Log in</a>
+<a class="login-link" href="/login">{{ icon('user',18) }}Log in</a>
 {% endif %}
 {%- endmacro %}
 <header class="site-header">
@@ -41,12 +50,10 @@
   <div class="wrap header-inner">
     {{ brand() }}
     <nav class="primary-nav" aria-label="Main navigation">
-      {{ nav_link('/','Home','index') }}
+      {{ nav_link('/','Home','index','home') }}
       <details class="job-menu">
-        <summary{% if request.endpoint in ['index5','index6'] %} class="current"{% endif %}>Jobs {{ icon('down',16) }}</summary>
-        <div class="job-links">
-          {% for path,label,artwork in job_links %}{{ nav_link(path,label,'',artwork) }}{% endfor %}
-        </div>
+        <summary{% if request.endpoint in ['index5','index6'] %} class="current"{% endif %}>{{ icon('briefcase',18) }}Jobs {{ icon('down',15) }}</summary>
+        {{ job_navigation() }}
       </details>
       {{ tools() }}
     </nav>
@@ -54,7 +61,7 @@
       {% if request.endpoint == 'chatmodelshow' %}
         <button type="button" id="chat-theme" class="icon-btn" aria-label="Dark appearance" aria-pressed="false">{{ icon('moon') }}{{ icon('sun') }}</button>
       {% endif %}
-      {% if member %}<span class="member-name">{{ username }}</span>{% endif %}
+      {% if member %}<span class="member-name" title="{{ username }}">{{ username }}</span>{% endif %}
       {{ account() }}
       <a class="primary-action post-link" href="/jobform">{{ icon('plus',18) }}Post a Job</a>
       {% if request.endpoint == 'index' %}<button type="button" class="chat-launch" id="chat-launch" aria-label="Open StreamChat" aria-controls="chat-box" aria-expanded="false">{{ icon('chat',27) }}</button>{% endif %}
@@ -66,11 +73,10 @@
   <div class="drawer-head">{{ brand() }}<button type="button" class="icon-btn" id="closeMenu" aria-label="Close menu">{{ icon('close',23) }}</button></div>
   <nav aria-label="Mobile navigation">
     {{ nav_link('/','Home','index','home') }}
-    {% for path,label,artwork in job_links %}{{ nav_link(path,label,'',artwork) }}{% endfor %}
     {{ nav_link('/#updates','News & updates','','speaker') }}
-    {{ nav_link('/exam','Mock Tests','indexexam test submit','exam') }}
-    {{ nav_link('/resume','Resume Tools','handle_resume','file') }}
-    {{ nav_link('/chatmodel','Ask AI','chatmodelshow','spark') }}
+    {{ job_navigation() }}
+    <span class="menu-label">Career tools</span>
+    {{ tools() }}
     <a class="primary-action" href="/jobform">{{ icon('plus',18) }}Post a Job</a>
   </nav>
   <div class="drawer-account">{% if member %}<span>{{ username }}</span>{% else %}<a href="/register">Create an account</a>{% endif %}{{ account() }}</div>

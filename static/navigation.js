@@ -1,5 +1,6 @@
 const menu = document.getElementById('overlay');
 const menuButton = document.getElementById('menuBtn');
+const jobMenu = document.querySelector('.job-menu');
 menuButton.addEventListener('click', () => {
   menu.showModal();
   menuButton.setAttribute('aria-expanded', 'true');
@@ -7,17 +8,17 @@ menuButton.addEventListener('click', () => {
 document.getElementById('closeMenu').addEventListener('click', () => menu.close());
 menu.addEventListener('close', () => {
   menuButton.setAttribute('aria-expanded', 'false');
-  if (menuButton.offsetWidth) menuButton.focus();
 });
 matchMedia('(min-width: 1060px)').addEventListener('change', event => {
   if (event.matches && menu.open) menu.close();
+  if (!event.matches) jobMenu.open = false;
 });
 
+// Close before a same-page job link moves focus to the results.
 menu.addEventListener('click', event => {
   if (event.target.closest('a')) menu.close();
   if (event.target === menu && event.clientX < menu.getBoundingClientRect().left) menu.close();
-});
-const jobMenu = document.querySelector('.job-menu');
+}, {capture: true});
 document.addEventListener('click', event => {
   if (!jobMenu.contains(event.target) || event.target.closest('a')) jobMenu.open = false;
 });

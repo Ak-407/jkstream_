@@ -8,6 +8,19 @@ from app import DISTRICTS, app, deadline_label, feed_snapshots
 
 
 class JobSearch(unittest.TestCase):
+    def test_original_brand_and_job_navigation_on_guest_and_dynamic_pages(self):
+        cached = Path(app.root_path, 'public', 'guest-home.html').read_bytes()
+        for body in (cached, app.test_client().get('/').data):
+            page = BeautifulSoup(body, 'html.parser')
+            self.assertIsNotNone(page.select_one('link[rel="icon"][href="/static/logo.webp"]'))
+            for area in ('.site-header', '.menu-drawer', '.site-footer'):
+                self.assertIsNotNone(page.select_one(f'{area} a.brand[href="/"] img[src="/static/logo.webp"]'))
+            desktop = [a['href'] for a in page.select('.primary-nav .job-links a')]
+            mobile = [a['href'] for a in page.select('.menu-drawer .job-links a')]
+            self.assertEqual(desktop, mobile)
+            self.assertIn('/#saved', desktop)
+            self.assertIn('/job-posting', desktop)
+
     def test_guest_and_dynamic_pages_support_search_and_saving(self):
         cached = Path(app.root_path, 'public', 'guest-home.html').read_bytes()
         for body in (cached, app.test_client().get('/').data):
