@@ -314,6 +314,10 @@ html[data-theme=dark] .opening-meta .closing { color:#ffc080; }
 #job-updates .bulletin [role=group] { background:var(--mist); border-radius:12px; margin:15px 0 19px; padding:4px; gap:2px; align-items:stretch; }
 #job-updates .bulletin [data-group] { flex:1; padding:10px 3px; border-radius:9px; color:var(--brand-strong); font-size:.81rem; font-weight:700; line-height:1.35; }
 #job-updates .bulletin [aria-pressed=true] { background:#087450; color:white; box-shadow:0 2px 5px #094a3220; }
+#job-updates .bulletin [data-group="biggest"] { background:#ffe2e2; color:#a52732; }
+#job-updates .bulletin [data-group="biggest"][aria-pressed=true] { background:#ffbcbc; color:#861522; }
+#job-updates .bulletin [data-group="reminders"] { background:#d11c2c; color:white; }
+#job-updates .bulletin [data-group="reminders"][aria-pressed=true] { background:#a71020; }
 #job-updates .bulletin h4 { font-size:.97rem; margin:0 0 9px; }
 #job-updates .bulletin ol { list-style:none; margin:0; padding:0; }
 #job-updates .bulletin li { border-top:1px solid var(--line); }
