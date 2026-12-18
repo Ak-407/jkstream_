@@ -215,6 +215,6 @@ dialog::backdrop { background: #082f2366; backdrop-filter: blur(3px); }
 .app-notice strong { display: block; font-size: 1rem; color: #fff; margin-bottom: 2px; }
 .app-notice .icon { margin-left: auto; }
 @media (prefers-reduced-motion: no-preference) {
-  .app-notice { animation: app-arrive .18s ease-out; }
+  .app-notice { animation: app-arrive 1.18s ease-out; }
   @keyframes app-arrive { from { opacity: 0; transform: translateY(10px); } }
 }
