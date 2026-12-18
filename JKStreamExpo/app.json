@@ -1,0 +1,1 @@
+{"expo":{"name":"JK Stream","slug":"jk-stream","version":"1.1.0","orientation":"portrait","icon":"./assets/icon.png","userInterfaceStyle":"light","ios":{"bundleIdentifier":"in.jkstream.expoapp","supportsTablet":true},"android":{"package":"in.jkstream.expoapp","versionCode":2,"blockedPermissions":["android.permission.RECORD_AUDIO","android.permission.SYSTEM_ALERT_WINDOW"]}}}
