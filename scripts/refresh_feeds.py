@@ -16,8 +16,8 @@ sys.path.insert(0, str(ROOT))
 from app import app
 
 SNAPSHOT = ROOT / "data" / "feeds.json"
-FEEDS = ("news2", "news", "news3", "news4", "news5", "gknews")
-FIELDS = ("title", "gktitle", "organization", "read_more_url", "gklink_url", "link",
+FEEDS = ("freejobalert", "jobupdates", "jkssb", "jkpsc", "news2", "news", "news3", "news4", "news5", "gknews")
+FIELDS = ("group", "badge", "vacancies", "advt", "source", "title", "gktitle", "organization", "read_more_url", "gklink_url", "link",
           "posts", "qualification", "date", "time", "post_date", "last_date",
           "image_url", "gkimage_url", "base_url")
 
@@ -26,12 +26,12 @@ def fetch(name):
     with app.test_client() as client:
         response = client.get("/api/" + name)
         items = response.get_json(silent=True)
-    if response.status_code != 200:
+    if response.status_code != 200 or response.headers.get("X-Feed-Stale"):
         return name, None
     if not isinstance(items, list) or not items:
         return name, None
     cards = []
-    for item in items[:12]:
+    for item in (items if name in ("freejobalert", "jobupdates") else items[:12]):
         card = {key: str(item[key]).strip() for key in FIELDS if item.get(key)}
         summary = item.get("desc") or item.get("content") or item.get("gkdescription")
         if summary:
@@ -55,7 +55,7 @@ def cache_thumbnail(url):
     pending = path.with_suffix(".tmp")
     try:
         with requests.get(url, stream=True, allow_redirects=False, timeout=(10, 8)) as response:
-            if response.status_code != 200:
+            if response.status_code != 200 or response.headers.get("X-Feed-Stale"):
                 return url, None
             stream = BytesIO()
             for chunk in response.iter_content(65536):

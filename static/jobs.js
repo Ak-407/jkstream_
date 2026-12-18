@@ -163,6 +163,54 @@
       icon:artFor(official ? title + ' ' + org : title, govt), terms};
   }
 
+  const publisher = $('#publisher');
+  const board = $('#board');
+  const education = $('#education');
+  const order = $('#job-order');
+  const query = $('#publisher-query');
+  let imported = [];
+  let updated = '';
+  function populate(select, values) {
+    const previous = select.value;
+    const options = [...new Set(values.filter(Boolean))].sort((a,b) => a.localeCompare(b));
+    select.replaceChildren(select.options[0], ...options.map(value => new Option(value,value)));
+    if (options.includes(previous)) select.value = previous;
+  }
+
+  function importListings(rows, stamp) {
+    if (!Array.isArray(rows) || !rows.length) return;
+    imported = rows.filter(row => safeLink(row.link)).map(row => {
+      const {title, organization, qualification = '', posts, advt} = row;
+      const terms = [title,organization,posts,advt,qualification,'FreeJobAlert Jammu & Kashmir'].filter(Boolean).join(' ');
+      const {places,region} = locationFor(title+' '+organization,true);
+      const role = posts && posts.replace(/ – 1 Posts$/, ' – 1 Post');
+      return {url:row.link, title:role || title, subtitle:organization, terms, qualification,
+        degrees:qualification.split(',').map(s => s.trim()), publisher:true,
+        date:dateValue(row.post_date), deadline:dateValue(row.last_date), places, region,
+        place:places.join(', ') || region, govt:true, local:true, news:false, icon:artFor(title,true)};
+    }).filter(job => !job.deadline || job.deadline >= indiaToday);
+    updated = stamp && Number.isFinite(Date.parse(stamp)) ? ' · Updated ' + dateFormat.format(new Date(stamp)) : '';
+    populate(board,imported.map(job => job.subtitle));
+    populate(education,imported.flatMap(job => job.degrees));
+  }
+
+  async function refreshListings() {
+    try {
+      const response = await fetch('/api/freejobalert');
+      if (!response.ok) return;
+      importListings(await response.json(),response.headers.get('X-Feed-Updated'));
+      collect();
+      render();
+    } catch { /* Keep the dated snapshot available offline. */ }
+  }
+  publisher.oninput = () => { limit = pageSize; render(); };
+  $('#publisher-reset').onclick = () => {
+    query.value = board.value = education.value = '';
+    order.value = 'new';
+    limit = pageSize;
+    render();
+  };
+
   function collect() {
     const unique = new Map();
     for (const row of document.querySelectorAll('#panel-news .jk-card, #panel-news .notification-row[data-date], #panel-news a.notification-row')) {
@@ -184,7 +232,8 @@
       seen.add(key);
       return true;
     });
-    jobs = [...publicJobs, ...listings.sort((a,b) => Number(b.local)-Number(a.local))];
+    listings.push(...imported);
+    jobs = [...publicJobs, ...listings.sort((a,b) => Number(b.local)-Number(a.local) || Number(a.news)-Number(b.news) || b.date-a.date)];
     cityOptions(city.value);
   }
 
@@ -240,6 +289,13 @@
     title.textContent = job.title;
     title.href = job.url;
     find('.opening-title span').textContent = job.subtitle;
+    if (job.publisher && job.qualification) {
+      const line = document.createElement('p');
+      line.className = 'qualifications';
+      line.textContent = job.qualification;
+      line.title = job.qualification;
+      find('.opening-head').after(line);
+    }
     const meta = item.querySelectorAll('.opening-meta > span');
     function field(el,text) {
       if (!text) el.remove();
@@ -252,7 +308,8 @@
       ? (by ? (by < indiaToday ? 'Closed ' : 'Apply by ') : '') + dateFormat.format(day) : '');
     const tag = find('.tag');
     const label = job.community ? 'Community' : job.news ? 'News & notices' : job.govt ? 'Government' : job.local ? 'Local job' : 'Recruitment';
-    tag.textContent = label;
+    tag.textContent = job.publisher ? 'FreeJobAlert' : label;
+    if (job.publisher && by && by >= indiaToday && by - indiaToday <= 6*86400000) meta[1].classList.add('closing');
     tag.classList.toggle('govt',job.govt);
     const button = find('.save-job');
     setBookmark(button,job);
@@ -273,6 +330,8 @@
   function render() {
     const searching = !!(question || district);
     const global = filter === 'global';
+    const alerts = filter === 'freejobalert';
+    publisher.hidden = !alerts;
     const nearby = filter === 'local';
     $('#nearby').hidden = !nearby;
     const header = $('.post-link');
@@ -280,12 +339,14 @@
     header.lastChild.textContent = nearby ? 'Post a Job' : 'Local Jobs';
     header.querySelector('use').setAttribute('href','/static/icons.svg#'+(nearby ? 'plus' : 'pin'));
     filters.forEach(button => button.setAttribute('aria-pressed',String(button.dataset.filter === filter)));
-    heading.textContent = nearby ? 'Local jobs' : global ? 'Global jobs' : filter === 'saved' ? 'Saved jobs' : searching ? 'Search results' : 'Latest jobs';
+    heading.textContent = alerts ? 'FreeJobAlert' : nearby ? 'Local jobs' : global ? 'Global jobs' : filter === 'saved' ? 'Saved jobs' : searching ? 'Search results' : 'Latest jobs';
     $('#panel-global').hidden = !global;
     $('#matching').hidden = global;
     summary.hidden = !searching || nearby;
     if (global) return;
     const list = filter === 'saved' ? [...saved.values()].reverse() : jobs.filter(job => {
+      if (alerts && (!job.publisher || (board.value && job.subtitle !== board.value) ||
+        (education.value && !job.degrees.includes(education.value)) || !matches(job.terms,query.value.trim()))) return false;
       if (job.deadline && job.deadline < indiaToday) return false;
       if (filter === 'government' && !job.govt || filter === 'local' && !job.local) return false;
       if (job.news && (!question || nearby)) return false;
@@ -293,6 +354,10 @@
       if (district && !job.places.includes(district)) return false;
       return matches(job.terms, question);
     });
+    if (alerts) {
+      if (order.value === 'closing') list.sort((a,b) => (a.deadline || Infinity)-(b.deadline || Infinity));
+      $('#publisher-count').textContent = list.length + (list.length === 1 ? ' listing' : ' listings') + updated;
+    }
     if (nearby) $('#nearby-count').textContent = list.length + (list.length === 1 ? ' listed job' : ' listed jobs') +
       (district || area.value ? ' in ' + (district || area.value) : ' across all locations');
     if (searching) summary.querySelector('span').textContent = list.length + (list.length === 1 ? ' result' : ' results') +
@@ -336,8 +401,8 @@
   filters.forEach(button => {
     button.onclick = () => {
       const next = button.dataset.filter;
-      const keep = filter !== 'local' && !['saved','global'].includes(next);
-      if (next === 'local' || location.hash === '#local') history.replaceState(null,'',next === 'local' ? '#local' : '#jobsSection');
+      const keep = filter !== 'local' && !['saved','global','freejobalert'].includes(next);
+      history.replaceState(null,'',next === 'all' ? '#jobsSection' : '#'+next);
       select(next, false, keep ? {keyword:question, district} : {});
     };
   });
@@ -360,7 +425,7 @@
     grid.children[start]?.querySelector('a').focus({preventScroll:true});
   };
   function openSection(hash) {
-    const key = {'#local':'local','#saved':'saved','#jobsSection':'all','#global':'global','#government':'government'}[hash];
+    const key = {'#freejobalert':'freejobalert','#local':'local','#saved':'saved','#jobsSection':'all','#global':'global','#government':'government'}[hash];
     if (key) select(key,true);
     return !!key;
   }
@@ -380,7 +445,81 @@
   document.addEventListener('feed-updated', () => { collect(); render(); });
   loadSaved();
   showCount();
+  const initial = JSON.parse($('#publisher-jobs').textContent);
+  importListings(initial.items,initial.updated);
+  refreshListings();
+  setInterval(() => { if (!document.hidden) refreshListings(); },300000);
   collect();
   if (!openSection(location.hash)) render();
   loadCommunity();
+})();
+
+// The publisher has separate J&K and national widgets. Keep their order and labels.
+(() => {
+  const initial = JSON.parse(document.querySelector('#update-data').textContent);
+  let rows = initial.items || [];
+  const time = document.querySelector('#bulletin-time');
+  const panels = [...document.querySelectorAll('#job-updates .bulletin')];
+  const dateFormat = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric'});
+  function renderPanel(panel) {
+    const current = panel.querySelector('[aria-pressed=true]');
+    const key = current.dataset.group;
+    const expanded = panel.dataset.expanded === 'true';
+    const items = rows.filter(row => row.group === key && /^https:\/\/(www\.)?freejobalert\.com\//.test(row.link));
+    panel.querySelector('h4').textContent = key === 'regional' ? 'Latest Government Jobs in Jammu and Kashmir' : current.textContent;
+    const list = panel.querySelector('ol');
+    list.replaceChildren();
+    for (const [index,row] of items.slice(0,expanded ? items.length : 5).entries()) {
+      const li = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = row.link;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      const badge = document.createElement('span');
+      badge.textContent = row.badge || (key === 'reminders' && row.date) || String(index+1).padStart(2,'0');
+      badge.classList.toggle('deadline',key === 'reminders');
+      const title = document.createElement('div');
+      title.textContent = row.title;
+      const arrow = document.createElement('span');
+      arrow.setAttribute('aria-hidden','true');
+      arrow.textContent = '↗';
+      link.append(badge,title,arrow);
+      li.append(link);
+      list.append(li);
+    }
+    if (!items.length) list.append(Object.assign(document.createElement('li'),{textContent:'No updates available in this category.'}));
+    const more = panel.querySelector('.bulletin-more');
+    more.hidden = items.length <= 5;
+    more.textContent = expanded ? 'Show fewer' : 'Show all ' + items.length;
+  }
+  for (const panel of panels) {
+    const buttons = panel.querySelectorAll('[data-group]');
+    buttons.forEach(button => button.onclick = () => {
+      buttons.forEach(other => other.setAttribute('aria-pressed',String(other === button)));
+      panel.dataset.expanded = 'false';
+      renderPanel(panel);
+    });
+    panel.querySelector('.bulletin-more').onclick = () => {
+      panel.dataset.expanded = String(panel.dataset.expanded !== 'true');
+      renderPanel(panel);
+    };
+  }
+  function display(stamp) {
+    time.textContent = Number.isFinite(Date.parse(stamp)) ? ' · Updated ' + dateFormat.format(new Date(stamp)) : '';
+    panels.forEach(renderPanel);
+  }
+  display(initial.updated);
+  async function refresh() {
+    if (document.hidden) return;
+    try {
+      const response = await fetch('/api/jobupdates');
+      if (!response.ok) return;
+      const items = await response.json();
+      if (!Array.isArray(items) || !items.length) return;
+      rows = items;
+      display(response.headers.get('X-Feed-Updated'));
+    } catch { /* The original dated lists remain usable. */ }
+  }
+  refresh();
+  setInterval(refresh,300000);
 })();

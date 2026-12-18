@@ -64,7 +64,7 @@
     <div class="jobs-heading">
       <h2 id="jobs-title" tabindex="-1">Latest jobs</h2>
       <div class="job-filters" role="group" aria-label="Filter jobs">
-        {% for key,label in [('all','All jobs'),('local','Local jobs'),('government','Government'),('global','Global jobs')] %}
+        {% for key,label in [('all','All jobs'),('local','Local jobs'),('government','Government'),('freejobalert','FreeJobAlert'),('global','Global jobs')] %}
           <button type="button" data-filter="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>
         {% endfor %}
       </div>
@@ -90,6 +90,17 @@
     </section>
     <p hidden id="local-warning" role="status">Community posts could not load. <button type="button">Retry</button></p>
     <div id="search-summary" hidden><span role="status"></span><button id="clear-search" type="button">Clear search {{ icon('close',15) }}</button></div>
+    <script type="application/json" id="publisher-jobs">{{ snapshots.get('freejobalert', {})|tojson }}</script>
+    <section hidden class="nearby" id="publisher" aria-label="FreeJobAlert filters">
+      <div class="nearby-top"><h3>Jammu &amp; Kashmir recruitment</h3><button type="button" id="publisher-reset">Reset filters</button></div>
+      <div class="nearby-fields">
+        <label>Keyword<input type="search" id="publisher-query" placeholder="Role or advertisement no."></label>
+        <label>Recruiting board<select id="board"><option value="">All boards</option></select></label>
+        <label>Qualification<select id="education"><option value="">All qualifications</option></select></label>
+        <label>Sort by<select id="job-order"><option value="new">Newest first</option><option value="closing">Closing soon</option></select></label>
+      </div>
+      <div class="nearby-bottom"><span id="publisher-count" role="status"></span><a target="_blank" rel="noopener noreferrer" href="https://www.freejobalert.com/jk-government-jobs/">FreeJobAlert {{ icon('arrow',16) }}</a><a href="#job-updates">Trending &amp; reminders {{ icon('down',16) }}</a></div>
+    </section>
     <div id="matching">
       <div class="openings-grid" id="job-grid"></div>
       <div class="job-empty" hidden><div>{{ icon('bookmark',28) }}</div><h3></h3><p></p><button type="button" class="primary-action">Browse all jobs</button></div>
@@ -112,6 +123,29 @@
       <p>Explore openings around the world on Google Careers.</p>
       <form id="search-form"><input name="query" type="search" id="searchQuery" placeholder="Job title or keyword" aria-label="Global job title or keyword" required><button class="primary-action">Search jobs</button></form>
       <div id="search-results" aria-live="polite"></div><a href="/linkedin">Browse LinkedIn Jobs {{ icon('external',16) }}</a>
+    </div>
+  </section>
+  <section id="job-updates" aria-labelledby="updates-heading">
+    <div class="bulletin-heading">
+      <div><h2 id="updates-heading">Government job updates</h2>
+        <a target="_blank" rel="noopener noreferrer" href="https://www.freejobalert.com/jk-government-jobs/">FreeJobAlert {{ icon('external',14) }}</a>
+        <small id="bulletin-time"></small>
+      </div>
+      <a href="/#freejobalert">Filter J&amp;K jobs {{ icon('arrow',16) }}</a>
+    </div>
+    <script type="application/json" id="update-data">{{ snapshots.get('jobupdates', {})|tojson }}</script>
+    <div class="bulletins">
+      {% for region,tabs in [('Jammu & Kashmir',[('regional','Latest jobs'),('trending','Trending Updates'),('new','New Updates')]),('All India',[('latest','Latest Updates'),('biggest','Biggest Vacancies'),('reminders','Last Date Reminder')])] %}
+      <section class="bulletin surface" aria-label="{{ region }} updates">
+        <h3>{{ icon('pin' if loop.first else 'globe',19) }}{{ region }}</h3>
+        <div role="group" aria-label="{{ region }} categories">
+          {% for key,label in tabs %}<button type="button" data-group="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>{% endfor %}
+        </div>
+        <h4></h4>
+        <ol aria-live="polite"></ol>
+        <button class="bulletin-more" type="button" hidden></button>
+      </section>
+      {% endfor %}
     </div>
   </section>
   <div class="resource-links">

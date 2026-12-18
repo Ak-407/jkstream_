@@ -17,7 +17,7 @@
 <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
 {% set member = session.get('_user_id') %}
 {% set username = (session.get('username') or 'Member').split('@')[0] %}
-{% set job_links = [('/#local','Local jobs','pin'),('/#jobsSection','Latest jobs','briefcase'),('/#government','Government jobs','bank'),('/#global','Global jobs','globe'),('/job-posting','Community jobs','building'),('/#saved','Saved jobs','bookmark')] %}
+{% set job_links = [('/#local','Local jobs','pin'),('/#jobsSection','Latest jobs','briefcase'),('/#government','Government jobs','bank'),('/#freejobalert','FreeJobAlert','briefcase'),('/#job-updates','Job updates','calendar'),('/#global','Global jobs','globe'),('/job-posting','Community jobs','building'),('/#saved','Saved jobs','bookmark')] %}
 {% macro brand() -%}
 <a class="brand" href="/" aria-label="JK Stream home">
   <img src="/static/logo.webp" srcset="/static/logo.webp 96w, /static/story-fallback.webp 500w" sizes="(max-width: 760px) 47px, 62px" alt="" width="62" height="62">

@@ -72,3 +72,12 @@ html[data-theme=dark] :is(.primary-action,.input-area [data-send],.user-message 
   .chat-container .input-area { padding: 9px; gap: 5px; }
   .chat-container .input-area button { width: 39px; }
 }
+
+.notice-list { display:grid; gap:8px; width:min(90%,540px); }
+.notice-list strong { font-size:1.04rem; }
+.notice-list small { display:block; color:var(--muted); font-size:.77rem; font-weight:550; }
+.notice-list strong + small { margin-top:-6px; }
+.notice-list a { border-radius:10px; padding:10px 12px; background:var(--paper); color:var(--brand-strong); font-weight:650; text-decoration:none; }
+.notice-list a:hover,.notice-list a:focus-visible { text-decoration:underline; }
+.notice-list .official-board { background:var(--brand); color:white; text-align:center; }
+.notice-list .official-board + strong { padding-top:12px; }

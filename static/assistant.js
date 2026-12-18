@@ -38,6 +38,41 @@
     return body;
   }
 
+  function showBoards(reply, boards) {
+    reply.replaceChildren();
+    reply.classList.add('notice-list');
+    for (const board of boards) {
+      const heading = document.createElement('strong');
+      heading.textContent = board.name + ' notices';
+      const source = document.createElement('small');
+      const publisher = board.items[0]?.source;
+      source.textContent = !publisher ? 'No notices available right now.' :
+        (board.cached ? 'Saved copy · ' : '') + (publisher === board.name ? 'Official board' : 'Reported by ' + publisher);
+      reply.append(heading,source);
+      for (const item of board.items) {
+        if (!item.link.startsWith('https://')) continue;
+        const notice = document.createElement('a');
+        notice.target = '_blank';
+        notice.rel = 'noopener noreferrer';
+        notice.href = item.link;
+        notice.textContent = item.title;
+        if (item.date) {
+          const date = document.createElement('small');
+          date.textContent = item.date;
+          notice.prepend(date);
+        }
+        reply.append(notice);
+      }
+      const official = document.createElement('a');
+      official.href = board.official;
+      official.target = '_blank';
+      official.rel = 'noopener noreferrer';
+      official.className = 'official-board';
+      official.textContent = 'Visit official ' + board.name + ' site ↗';
+      reply.append(official);
+    }
+  }
+
   async function ask(text) {
     if (!text || waiting) return;
     waiting = true;
@@ -52,7 +87,8 @@
       });
       const data = await response.json();
       if (!response.ok || !data.response) throw new Error(data.error || 'StreamChat could not answer.');
-      writeText(reply, data.response);
+      if (data.boards) showBoards(reply,data.boards);
+      else writeText(reply, data.response);
       history.push({role:'user',content:text},{role:'assistant',content:data.response});
       history.splice(0, Math.max(0, history.length - 6));
     } catch (error) {
@@ -67,7 +103,9 @@
     } finally {
       waiting = false;
       send.disabled = false;
-      messages.scrollTop = messages.scrollHeight;
+      if (reply.classList.contains('notice-list')) {
+        messages.scrollTop += reply.getBoundingClientRect().top - messages.getBoundingClientRect().top - 12;
+      } else messages.scrollTop = messages.scrollHeight;
     }
   }
 

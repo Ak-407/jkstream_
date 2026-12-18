@@ -1,3 +1,4 @@
+import jk_feeds
 import re
 from flask import Flask, jsonify, render_template, request, redirect, send_from_directory, url_for
 import requests
@@ -647,10 +648,18 @@ def public_feed(key, *sources):
         else:
             with ThreadPoolExecutor(max_workers=len(sources)) as pool:
                 fresh = [item for rows in pool.map(read_publisher, sources) for item in rows]
+        if fresh and key in jk_feeds.BOARDS and fresh[0]["source"] == "JKAdworld":
+            previous = items or feed_snapshots().get(key, {}).get("items", [])
+            if previous and previous[0]["source"] == "JKAdworld":
+                if datetime.strptime(previous[0]["date"], "%d %b %Y") > datetime.strptime(fresh[0]["date"], "%d %b %Y"):
+                    fresh = []
         if fresh:
             updated = datetime.now(timezone.utc).isoformat(timespec="seconds")
             _feed_cache[key] = monotonic(), fresh, updated
             return feed_response(fresh, updated)
+        if not items and key in ("freejobalert", "jobupdates", *jk_feeds.BOARDS):
+            snapshot = feed_snapshots().get(key, {})
+            items, updated = snapshot.get("items"), snapshot.get("updated", "")
         if items:
             response = jsonify(items)
             response.headers.update({"X-Feed-Stale": "1", "X-Feed-Updated": updated, "Cache-Control": "no-store"})
@@ -660,6 +669,9 @@ def public_feed(key, *sources):
 
 jk_notifications = partial(jkalerts_posts, "jammu-kashmir-notifications", headlines=True)
 FEED_SOURCES = {
+    "freejobalert": (jk_feeds.scrape_jobs,),
+    "jobupdates": (jk_feeds.scrape_updates,),
+    **{name: (partial(jk_feeds.notices, name),) for name in jk_feeds.BOARDS},
     "news": (partial(jkalerts_posts, "jammu-kashmir-jobs/govt-jobs-india"), scrape_news),
     "news2": (partial(jkalerts_posts, "jammu-kashmir-jobs"),
               partial(jkalerts_posts, "jammu-kashmir-news/kashmir-news")),
@@ -1725,65 +1737,12 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 bot_name = "Amaan"
 
-def fetch_notifications():
-    """Scrapes latest JKPSC notifications"""
-    base_url = "https://jkpsc.nic.in/"
-    try:
-        response = requests.get(base_url, timeout=7)
-        soup = BeautifulSoup(response.content, 'html.parser')
-        notifications = []
-
-        for item in soup.select('.notificationnews.myBox li:not([style*="display: none"])'):
-            link = item.find('a')
-            if link and link.text.strip():
-                text = link.get_text(" ", strip=True)
-                if any(keyword in text.lower() for keyword in ['exam', 'admit', 'result', 'syllabus']):
-                    notifications.append({
-                        "text": text,
-                        "link": urljoin(base_url, link['href']),
-                        "date": None
-                    })
-
-        return notifications[:5]  # Return top 5 notifications
-
-    except Exception as e:
-        print(f"Scraping error: {str(e)}")
-        return None
-
-import requests
-from bs4 import BeautifulSoup
-from urllib.parse import urljoin
-from datetime import datetime
-import re
-
-def fetch_notifications_jkssb():
-    """Scrapes latest JKSSB notifications with document download links"""
-    base_url = "https://jkssb.nic.in/"
-    target_url = urljoin(base_url, "Whatsnew.html")
-
-    try:
-        response = requests.get(target_url, timeout=7)
-        soup = BeautifulSoup(response.content, 'html.parser')
-        notifications = []
-
-        # Select all relevant links
-        links = soup.select("td a.linkText")
-
-        for link in links[:7]:  # Limit to first 7
-            text = link.text.strip()
-            document_url = urljoin(base_url, link.get('href').replace("..", ""))
-
-            notifications.append({
-                "text": text,
-                "link": document_url,
-                "date": None
-            })
-
-        return notifications
-
-    except Exception as e:
-        print(f"Scraping error: {str(e)}")
-        return None
+def board_updates(name):
+    with app.app_context():
+        response = app.make_response(public_feed(name, *FEED_SOURCES[name]))
+        items = response.get_json() if response.status_code == 200 else []
+        return dict(name=name.upper(), official=jk_feeds.BOARDS[name], items=items,
+                    cached=bool(response.headers.get("X-Feed-Stale")))
 
 
 def fetch_neet_notifications():
@@ -1975,9 +1934,18 @@ def chat():
         and turn.get("role") in ("user", "assistant") and isinstance(turn.get("content"), str)
     ]
     text = message.casefold()
+    boards = jk_feeds.requested_boards(text)
+    if boards:
+        with ThreadPoolExecutor(max_workers=len(boards)) as pool:
+            results = list(pool.map(board_updates, boards))
+        lines = []
+        for board in results:
+            lines.append(board["name"] + " notices")
+            for item in board["items"]:
+                lines.append(f"{item['date']} {item['source']} · {item['title']} {item['link']}")
+            lines.append("Official board " + board["official"])
+        return jsonify(response="\n".join(lines), boards=results, type="exam_updates")
     sources = {
-        "jkpsc": (fetch_notifications, "https://jkpsc.nic.in/"),
-        "jkssb": (fetch_notifications_jkssb, "https://jkssb.nic.in/"),
         "neet": (fetch_neet_notifications, "https://neet.nta.nic.in/"),
         "jee": (fetch_jee_notifications, "https://jeemain.nta.nic.in/"),
     }
