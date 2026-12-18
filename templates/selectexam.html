@@ -2,9 +2,12 @@
 {% block title %}Mock tests · JK Stream{% endblock %}
 {% block content %}
 <section class="wrap exam-list">
-  <div class="tool-banner">
-    <h1>Mock tests</h1>
-    <p>Choose an exam to practise. See your score as soon as you finish.</p>
+  <div class="career-hero practice">
+    <div><span class="eyebrow">{{ icon('exam',17) }} Exam practice</span>
+      <h1>Mock tests</h1>
+      <p>Pick a subject, answer one question at a time and get your score as soon as you finish.</p>
+    </div>
+    <img src="/static/exam.webp" alt="" width="740" height="497">
   </div>
   <div class="course-search">
     <h2>All tests <span id="test-count">{{ exams|length }}</span></h2>
@@ -14,7 +17,7 @@
     {% for name, questions in exams.items() %}
       {% set symbol = 'code' if name in ['Web Development','Machine Learning'] else 'health' if name == 'MBBS' else 'shield' if name in ['JKPSI','JKSSB Sub Inspector','JK Fire & Emergency Service'] else 'school' if name in ['JEE','GATE'] or name.startswith('CUSR') else 'bank' %}
       <li data-symbol="{{ symbol }}">
-        <a class="test-choice" href="{{ url_for('test',test_type=name) }}">
+        <a class="test-choice" href="{{ url_for('test',test_type=name|exam_slug) }}">
           <span class="tool-icon">{{ icon(symbol,25) }}</span>
           <h3>{{ name }}</h3>
           <div><span>{{ questions|length }} questions</span><span>Start test {{ icon('arrow',17) }}</span></div>

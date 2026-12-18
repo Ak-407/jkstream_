@@ -3,7 +3,7 @@
 {% block content %}
 <div class="quiz-card"><a href="/exam">← All mock tests</a><h1>{{ test_type }} Mock Test</h1>
 <progress id="progress" aria-label="Test progress" value="1" max="{{ questions|length }}"></progress>
-<form id="quiz" action="{{ url_for('submit',test_type=test_type) }}" method="post">
+<form id="quiz" action="{{ url_for('submit',test_type=test_type|exam_slug) }}" method="post">
 {% for q in questions %}<fieldset class="quiz-question"><legend tabindex="-1"><small>Question {{ loop.index }} of {{ questions|length }}</small>{{ q.question }}</legend>
 {% for option in q.options %}<label><input type="radio" name="question_{{ q.id }}" value="{{ option }}" required><span>{{ option }}</span></label>{% endfor %}</fieldset>{% endfor %}
 <div class="quiz-buttons"><button class="btn btn-secondary" type="button" id="quiz-back" hidden>Back</button><button class="btn btn-primary" type="button" id="quiz-next" hidden>Next</button><button class="btn btn-primary" id="quiz-submit">Submit answers</button></div>

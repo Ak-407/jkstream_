@@ -25,6 +25,15 @@ from community_db import Job, Signup, User, account_by_identity, community_count
 VISITOR_COOKIE = 'jk_visitor'
 VISITOR_AGE = 365 * 24 * 3600
 JOB_TYPES = ('Full-time', 'Part-time', 'Contract', 'Internship', 'Temporary', 'Freelance')
+REGIONS = (
+    'Jammu & Kashmir', 'Ladakh', 'Andaman & Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh',
+    'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Dadra & Nagar Haveli and Daman & Diu',
+    'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala',
+    'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland',
+    'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura',
+    'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
+)
+DISTRICTS = "Anantnag Bandipora Baramulla Budgam Doda Ganderbal Jammu Kargil Kathua Kishtwar Kulgam Kupwara Leh Poonch Pulwama Rajouri Ramban Reasi Samba Shopian Srinagar Udhampur".split()
 JOB_FIELDS = {
     'title': 100, 'occupation': 100, 'job_location': 100, 'job_type': 50,
     'experience': 50, 'salary': 50, 'eligibility': 100, 'functional_area': 100,
@@ -98,7 +107,7 @@ def init_community(app):
                                     'social_enabled': app.config['SOCIAL_ENABLED'],
                                     'current_user': current_user,
                                     'csrf_token': csrf_token, 'return_to': destination(),
-                                    'job_types': JOB_TYPES})
+                                    'job_types': JOB_TYPES, 'regions': REGIONS, 'local_districts': DISTRICTS})
     app.add_url_rule('/register', 'register', register, methods=['GET', 'POST'])
     app.add_url_rule('/login', 'login', login, methods=['GET', 'POST'])
     app.add_url_rule('/logout', 'logout', logout, methods=['GET', 'POST'])
@@ -106,6 +115,7 @@ def init_community(app):
     app.add_url_rule('/authorize', 'authorize', finish_oauth, defaults={'provider': 'google'})
     app.add_url_rule('/facebook-login', 'facebook_login', start_oauth, defaults={'provider': 'facebook'})
     app.add_url_rule('/oauth/facebook/callback', 'facebook_callback', finish_oauth, defaults={'provider': 'facebook'})
+    app.add_url_rule('/api/community-jobs', 'public_jobs', public_jobs)
     app.add_url_rule('/job-posting', 'index5', job_board)
     app.add_url_rule('/jobform', 'index6', login_required(job_form))
     app.add_url_rule('/postjob', 'post_job', login_required(post_job), methods=['POST'])
@@ -298,11 +308,30 @@ def finish_oauth(provider):
     return signed_in(user, target)
 
 
+def public_jobs():
+    """Only fields displayed on public listing cards, newest first."""
+    if not current_app.config['COMMUNITY_ENABLED']:
+        return jsonify(items=[], before=None)
+    ensure_schema()
+    query = select(Job.id, Job.title, Job.job_location, Job.salary, Job.job_type, Job.occupation)
+    before = request.args.get('before', type=int)
+    if before is not None:
+        if before < 1 or before > 2147483647:
+            return jsonify(items=[], before=None)
+        query = query.where(Job.id < before)
+    rows = db.session.execute(query.order_by(Job.id.desc()).limit(101)).mappings().all()
+    return jsonify(items=[dict(row) for row in rows[:100]], before=rows[99]['id'] if len(rows)>100 else None)
+
+
 def job_board():
     jobs = []
     if current_app.config['COMMUNITY_ENABLED']:
         ensure_schema()
-        jobs = db.paginate(select(Job).order_by(Job.id.desc()), per_page=24, max_per_page=24, error_out=False)
+        listing = request.args.get('listing', type=int)
+        query = select(Job).order_by(Job.id.desc())
+        if listing and 0 < listing <= 2147483647:
+            query = query.where(Job.id == listing)
+        jobs = db.paginate(query, per_page=24, max_per_page=24, error_out=False)
     return render_template('job-posting.html', jobs=jobs)
 
 
@@ -320,6 +349,12 @@ def post_job():
     if not re.fullmatch('[0-9a-f]{32}', form_id):
         return job_form('Please review the job and submit this form again.', 400)
     fields = {name: request.form.get(name, '').strip() for name in JOB_FIELDS}
+    if 'region' in request.form:
+        region = request.form.get('region')
+        if region not in REGIONS:
+            return job_form('Choose a state or union territory.', 400)
+        if fields['job_location']:
+            fields['job_location'] += ', ' + region
     for name, limit in JOB_FIELDS.items():
         if not fields[name] or len(fields[name]) > limit:
             label = name.replace('job_', '').replace('_', ' ').capitalize()

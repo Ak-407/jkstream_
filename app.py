@@ -1,14 +1,15 @@
+import re
 from flask import Flask, jsonify, render_template, request, redirect, send_from_directory, url_for
 import requests
 from bs4 import BeautifulSoup
-from urllib.parse import urlencode, urlparse
+from urllib.parse import urlencode, urlparse, unquote
 import os
 import tempfile
 import shutil
 from functools import lru_cache, partial
 from pathlib import Path
 
-from community import init_community
+from community import DISTRICTS, init_community
 
 
 app = Flask(__name__)
@@ -872,7 +873,7 @@ jkpsi_questions = [
 cusr_entrance_questions = [
     {"id": 1, "question": "What is the full form of CUSR?", "options": ["Central University of Srinagar", "College of University of Srinagar", "Centralized University of Srinagar", "Centre for University Studies, Srinagar"], "answer": "Central University of Srinagar"},
     {"id": 2, "question": "Which of the following is a primary objective of CUSR?", "options": ["To provide quality education", "To promote cultural diversity", "To increase job opportunities", "To engage in research and development"], "answer": "To provide quality education"},
-    {"id": 3, "question": "In which year was the Central University of Srinagar established?", "options": ["2005", "2008", "2011", "2014"], "answer": "2009"},
+    {"id": 3, "question": "In which year was the Central University of Srinagar established?", "options": ["2005", "2009", "2011", "2014"], "answer": "2009"},
     {"id": 4, "question": "What is the official website of Central University of Srinagar?", "options": ["www.cusr.ac.in", "www.cusrinagar.edu", "www.srinagaruni.edu", "www.centraluniv.edu"], "answer": "www.cusr.ac.in"},
     {"id": 5, "question": "Which of the following is a common admission test for CUSR?", "options": ["CUCET", "JEE", "NEET", "CAT"], "answer": "CUCET"},
     {"id": 6, "question": "CUSR offers which type of courses?", "options": ["Undergraduate", "Postgraduate", "Doctoral", "All of the above"], "answer": "All of the above"},
@@ -968,7 +969,7 @@ jkpsc_assistant_registrar_questions = [
     {"id": 8, "question": "Who is responsible for conducting the JKPSC Assistant Registrar exam?", "options": ["JKPSC", "Jammu and Kashmir University", "Department of Education", "Higher Education Department"], "answer": "JKPSC"},
     {"id": 9, "question": "What type of exam format does the JKPSC Assistant Registrar exam follow?", "options": ["Objective type", "Descriptive type", "Practical type", "Mixed type"], "answer": "Objective type"},
     {"id": 10, "question": "Which of the following subjects is commonly included in the JKPSC Assistant Registrar exam syllabus?", "options": ["General Studies", "Political Science", "Economics", "All of the above"], "answer": "All of the above"},
-    {"id": 11, "question": "What is the age limit for candidates applying for the JKPSC Assistant Registrar exam?", "options": ["18-40 years", "20-40 years", "21-35 years", "22-40 years"], "answer": "21-40 years"},
+    {"id": 11, "question": "What is the age limit for candidates applying for the JKPSC Assistant Registrar exam?", "options": ["18-40 years", "20-40 years", "21-40 years", "22-40 years"], "answer": "21-40 years"},
     {"id": 12, "question": "The JKPSC Assistant Registrar exam is conducted for which type of posts?", "options": ["Government sector posts", "Private sector posts", "NGO sector posts", "International posts"], "answer": "Government sector posts"},
     {"id": 13, "question": "Which is the minimum educational qualification required for the JKPSC Assistant Registrar exam?", "options": ["Bachelor's degree", "Master's degree", "Intermediate", "Post-graduate degree"], "answer": "Bachelor's degree"},
     {"id": 14, "question": "What is the role of the Assistant Registrar in a university?", "options": ["Managing university records", "Assisting students with admissions", "Supervising faculty", "Maintaining financial accounts"], "answer": "Managing university records"},
@@ -1040,6 +1041,19 @@ EXAMS = {
 }
 
 
+@app.template_filter('exam_slug')
+def exam_slug(name):
+    return re.sub('[^a-z0-9]+', '-', name.casefold()).strip('-')
+
+
+EXAM_NAMES = {exam_slug(name): name for name in EXAMS}
+
+
+def exam_name(value):
+    # Also accept bookmarked links with encoded spaces or punctuation.
+    return EXAM_NAMES.get(exam_slug(unquote(value)))
+
+
 @app.get('/exam')
 def indexexam():
     return render_template('selectexam.html', exams=EXAMS)
@@ -1047,7 +1061,7 @@ def indexexam():
 
 @app.get('/test/<test_type>')
 def test(test_type):
-    test_type = 'GATE' if test_type.lower() == 'gate' else test_type
+    test_type = exam_name(test_type)
     if test_type not in EXAMS:
         return redirect(url_for('indexexam'))
     return render_template('questions.html', questions=EXAMS[test_type], test_type=test_type)
@@ -1055,7 +1069,7 @@ def test(test_type):
 
 @app.post('/submit/<test_type>')
 def submit(test_type):
-    test_type = 'GATE' if test_type.lower() == 'gate' else test_type
+    test_type = exam_name(test_type)
     if test_type not in EXAMS:
         return redirect(url_for('indexexam'))
     questions = EXAMS[test_type]
@@ -2350,7 +2364,6 @@ def scrape_jobs():
 
 BASE_URL = "https://www.freejobalert.com"
 
-DISTRICTS = "Anantnag Bandipora Baramulla Budgam Doda Ganderbal Jammu Kargil Kathua Kishtwar Kulgam Kupwara Leh Poonch Pulwama Rajouri Ramban Reasi Samba Shopian Srinagar Udhampur".split()
 
 @app.get('/api/districts')
 def get_districts():

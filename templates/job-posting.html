@@ -5,7 +5,7 @@
   <div class="tool-banner"><div class="jobs-heading"><h1 class="jobs-title">Community jobs</h1>
     <a class="primary-action" href="{{ url_for('index6') }}">{{ 'Post a job' if session.get('_user_id') else 'Sign in to post a job' }}</a>
   </div>
-  <p class="jobs-description">Browse openings posted by the JK Stream community.</p></div>
+  <p class="jobs-description"><a href="/#local">← Browse local jobs by location</a></p></div>
   <div class="jobs-cards">
     {% for job in jobs %}<article class="job" id="job-{{ job.id }}">
       <div class="tool-icon">{{ icon('briefcase',24) }}</div><h2 class="job-title">{{ job.title }}</h2>
@@ -14,7 +14,7 @@
         {% for label,item in [('Location',job.job_location),('Employment',job.job_type),('Monthly salary',job.salary),('Experience',job.experience),('Eligibility',job.eligibility),('Industry',job.functional_area),('Skills',job.skills)] %}
         <li><strong>{{ label }}</strong> · {{ item }}</li>{% endfor %}
       </ul>
-      <details><summary class="show-details">Job description</summary><p class="job-description">{{ job.detail }}</p></details>
+      <details{% if request.args.get("listing") %} open{% endif %}><summary class="show-details">Job description</summary><p class="job-description">{{ job.detail }}</p></details>
     </article>
     {% else %}<p class="no-listings">{{ 'No community jobs have been posted yet.' if accounts_enabled else 'Community listings are temporarily unavailable.' }} <a href="/#jobsSection">Browse recruitment notices</a>.</p>{% endfor %}
   </div>

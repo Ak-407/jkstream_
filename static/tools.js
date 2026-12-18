@@ -15,7 +15,11 @@ if (testSearch) {
 const resume = document.getElementById('resume');
 if (resume) {
   resume.onchange = () => {
-    document.getElementById('file-title').textContent = resume.files[0]?.name || 'Choose a file or drop it here';
+    const file = resume.files[0];
+    document.getElementById('file-title').textContent = file?.name || 'Drop your resume here';
+    document.getElementById('file-info').textContent = file ? Math.ceil(file.size/1024) + ' KB' : 'PDF, DOCX or TXT with selectable text';
+    resume.parentElement.querySelector('.choose-file').textContent = file ? 'Replace file' : 'Choose file';
+    resume.parentElement.classList.toggle('has-file', !!file);
   };
   document.getElementById('analysis')?.focus();
   resume.form.addEventListener('submit', () => {

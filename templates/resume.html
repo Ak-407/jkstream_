@@ -2,29 +2,36 @@
 {% block title %}Resume tools · JK Stream{% endblock %}
 {% block content %}
 <section class="wrap resume-tools">
-  <div class="tool-banner">
-    <h1>Resume tools</h1>
-    <p>Check your skills, review keywords and find matching roles.</p>
+  <div class="career-hero cv">
+    <div><span class="eyebrow">{{ icon('file',17) }} Resume tools</span>
+      <h1>Upload your resume</h1>
+      <p>See which skills stand out, check your keywords and discover roles that match your experience.</p>
+    </div>
+    <img src="/static/resume.webp" alt="" width="740" height="497">
   </div>
   <div class="resume-layout">
-    <div class="analysis-card">
-      <h2>Analyse your resume</h2>
+    <div class="analysis-card uploader">
+      <h2>Your resume</h2>
       {% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
       <form action="/resume" method="POST" enctype="multipart/form-data">
         <label for="resume" class="drop-file">
-          <span class="tool-icon">{{ icon('upload',25) }}</span>
-          <strong id="file-title">Choose a file or drop it here</strong>
-          <span>PDF, DOCX or TXT</span>
+          <span class="tool-icon">{{ icon('upload',26) }}</span>
+          <strong id="file-title" aria-live="polite">Drop your resume here</strong>
+          <span id="file-info">PDF, DOCX or TXT with selectable text</span>
+          <span class="choose-file">Choose file</span>
           <input id="resume" name="resume" type="file" accept=".pdf,.docx,.txt" required>
         </label>
         <button class="primary-action" type="submit">Analyse resume {{ icon('arrow',18) }}</button>
       </form>
     </div>
-    <aside class="analysis-card">
-      <span class="tool-icon">{{ icon('spark',24) }}</span>
-      <h2>Improve your resume</h2>
-      <p>Ask StreamChat for help writing a summary or describing your experience for a specific role.</p>
-      <a href="/improveresume">Get writing tips {{ icon('arrow',18) }}</a>
+    <aside class="analysis-card outcome">
+      <h2>What you’ll get</h2>
+      <ul>
+        <li>{{ icon('user') }}<div><strong>Skills and experience</strong><p>See what the reader picks up from your file.</p></div></li>
+        <li>{{ icon('search') }}<div><strong>Keyword coverage</strong><p>Check for Python, machine learning and data science terms.</p></div></li>
+        <li>{{ icon('briefcase') }}<div><strong>Matching roles</strong><p>Explore suggested jobs and overlapping skills.</p></div></li>
+      </ul>
+      <a href="/improveresume">{{ icon('spark',18) }} Get writing tips {{ icon('arrow',16) }}</a>
     </aside>
   </div>
   {% if resume_text %}

@@ -23,6 +23,96 @@
   let district = '';
   let noticeTimeout;
 
+  const area = $('#local-region');
+  const city = $('#local-city');
+  const keyword = $('#local-query');
+  const regions = [...area.options].map(o => o.value).filter(Boolean);
+  const districtRegion = name => ['Kargil','Leh'].includes(name) ? 'Ladakh' : 'Jammu & Kashmir';
+  const states = regions.map(name => [name, new RegExp('\\b'+name.replaceAll('&','(?:and|&)')+'\\b','i')]);
+  const publicJobs = [];
+  let districtTimer;
+
+  function locationFor(text, regional = false) {
+    const normalized = text.replace(/jammu (?:and|&) kashmir/ig, 'J&K');
+    const places = districts.filter(name => new RegExp('\\b'+name+'\\b','i').test(normalized));
+    const region = places.length ? districtRegion(places[0]) : states.find(([,re]) => re.test(text))?.[0]
+      || (regional || /kashmir|J&K|JKSSB|JKPSC|JKBOSE|SKIMS|SKUAST/i.test(text) ? 'Jammu & Kashmir' : '');
+    return {places, region};
+  }
+
+  function cityOptions(selected = '') {
+    const names = new Set(districts.filter(name => !area.value || districtRegion(name) === area.value));
+    for (const job of jobs) {
+      if (!job.news && (!area.value || area.value === job.region)) job.places.forEach(place => names.add(place));
+    }
+    const values = [...names].sort((a,b) => a.localeCompare(b));
+    city.replaceChildren(new Option('All locations',''),...values.map(name => new Option(name,name)));
+    if (names.has(selected)) city.value = selected;
+    city.disabled = !values.length;
+  }
+
+  function communityCard(row) {
+    const {title, job_location:location} = row;
+    const region = regions.find(name => location.endsWith(', '+name));
+    const town = region ? location.slice(0,-region.length-2) : location;
+    const geo = locationFor(town);
+    const places = geo.places.length && (!region || region === geo.region) ? geo.places : [town];
+    return {title, subtitle:[row.job_type,row.salary].filter(Boolean).join(' · '),
+      url:new URL('/job-posting?listing='+row.id+'#job-'+row.id,window.location.origin).href,
+      terms:[title,row.occupation,location,row.job_type].join(' '), region:region || geo.region,
+      places, place:location, local:true, community:true, news:false, govt:false, icon:artFor(title,false)};
+  }
+
+  async function loadCommunity() {
+    const warning = $('#local-warning');
+    warning.hidden = true;
+    let before = null;
+    const rows = [];
+    try {
+      do {
+        const response = await fetch('/api/community-jobs'+(before ? '?before='+before : ''));
+        if (!response.ok) throw Error();
+        const batch = await response.json();
+        rows.push(...batch.items.map(communityCard));
+        before = batch.before;
+      } while (before);
+      publicJobs.splice(0,publicJobs.length,...rows);
+      collect();
+      render();
+    } catch {
+      warning.hidden = false;
+    }
+  }
+
+  $('#local-warning button').onclick = loadCommunity;
+  area.onchange = () => { cityOptions(); updateLocal(); };
+  city.onchange = () => updateLocal();
+  keyword.oninput = () => updateLocal(350);
+
+  function districtResultsForSelection(delay = 0) {
+    clearTimeout(districtTimer);
+    inflight.get(extra)?.abort();
+    const show = filter === 'local' && districts.includes(district) &&
+      (!area.value || area.value === districtRegion(district));
+    $('#district-more').hidden = !show;
+    if (!show) return;
+    $('#district-more h3').textContent = 'More from ' + district;
+    extra.textContent = 'Checking the publisher…';
+    districtTimer = setTimeout(() => districtSearch(extra, district,
+      job => matches([job.organization,...Object.values(job.details || {})].join(' '),question)),delay);
+  }
+
+  function updateLocal(delay = 0) {
+    limit = pageSize;
+    question = keyword.value.trim();
+    district = city.value;
+    form.elements.keyword.value = question;
+    form.elements.district.value = districts.includes(district) ? district : '';
+    districtResultsForSelection(delay);
+    render();
+  }
+  $('#local-reset').onclick = () => select('local');
+
   function dateValue(value) {
     const dmy = value?.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
     if (dmy) return Date.UTC(+dmy[3], +dmy[2] - 1, +dmy[1]);
@@ -65,12 +155,11 @@
     // Publishers mix reporting and recruitment. News stays searchable, outside the default job list.
     const news = !official && (feed === 'news4' || /kashmir-news|jammu-kashmir-news/.test(url.pathname) ||
       (feed === 'news' && !publisher) || (!/jobs?|recruit|vacanc|posts?\b|hiring|openings?|apply|walk.?in|positions?/i.test(title) && feed !== 'news5'));
-    const localText = terms.replace(/jammu (?:and|&) kashmir/ig, 'J&K');
-    const place = districts.find(name => new RegExp('\\b' + name + '\\b', 'i').test(localText));
-    const local = !!place || ['news2','news5'].includes(feed) || /kashmir|J&K|JKSSB|JKPSC|JKBOSE|SKIMS|SKUAST/i.test(terms);
-    const location = place || (local ? 'Jammu & Kashmir' : '');
+    const {places,region} = locationFor(terms);
+    const local = !!region;
+    const location = places.join(', ') || region;
     return {url:link.href, title, subtitle:official ? org : publisher || url.hostname,
-      date:dateValue(row.dataset.date), deadline, place:location, govt, local, news,
+      date:dateValue(row.dataset.date), deadline, place:location, places, region, govt, local, news,
       icon:artFor(official ? title + ' ' + org : title, govt), terms};
   }
 
@@ -87,7 +176,7 @@
     }
     const ordered = [...unique.values()].sort((a,b) => Number(a.news) - Number(b.news) || b.date - a.date);
     const seen = new Set();
-    jobs = ordered.filter(job => {
+    const listings = ordered.filter(job => {
       // Different websites often carry the exact same announcement, sometimes with an expanded acronym.
       const short = job.title.replace(/^.+?\(([A-Z]{3,9})\)\s+/, '$1 ');
       const key = [short.toLowerCase().replace(/[^a-z0-9]+/g, ' '), job.date, job.deadline, job.deadline ? job.subtitle : ''].join('|');
@@ -95,6 +184,8 @@
       seen.add(key);
       return true;
     });
+    jobs = [...publicJobs, ...listings.sort((a,b) => Number(b.local)-Number(a.local))];
+    cityOptions(city.value);
   }
 
   function loadSaved() {
@@ -160,7 +251,7 @@
     field(meta[1],day && Number.isFinite(day) && day < 8640000000000000
       ? (by ? (by < indiaToday ? 'Closed ' : 'Apply by ') : '') + dateFormat.format(day) : '');
     const tag = find('.tag');
-    const label = job.news ? 'News & notices' : job.govt ? 'Government' : job.local ? 'J&K jobs' : 'Recruitment';
+    const label = job.community ? 'Community' : job.news ? 'News & notices' : job.govt ? 'Government' : job.local ? 'Local job' : 'Recruitment';
     tag.textContent = label;
     tag.classList.toggle('govt',job.govt);
     const button = find('.save-job');
@@ -182,19 +273,28 @@
   function render() {
     const searching = !!(question || district);
     const global = filter === 'global';
+    const nearby = filter === 'local';
+    $('#nearby').hidden = !nearby;
+    const header = $('.post-link');
+    header.href = nearby ? '/jobform' : '/#local';
+    header.lastChild.textContent = nearby ? 'Post a Job' : 'Local Jobs';
+    header.querySelector('use').setAttribute('href','/static/icons.svg#'+(nearby ? 'plus' : 'pin'));
     filters.forEach(button => button.setAttribute('aria-pressed',String(button.dataset.filter === filter)));
-    heading.textContent = global ? 'Global jobs' : filter === 'saved' ? 'Saved jobs' : searching ? 'Search results' : 'Latest jobs';
+    heading.textContent = nearby ? 'Local jobs' : global ? 'Global jobs' : filter === 'saved' ? 'Saved jobs' : searching ? 'Search results' : 'Latest jobs';
     $('#panel-global').hidden = !global;
     $('#matching').hidden = global;
-    summary.hidden = !searching;
+    summary.hidden = !searching || nearby;
     if (global) return;
     const list = filter === 'saved' ? [...saved.values()].reverse() : jobs.filter(job => {
       if (job.deadline && job.deadline < indiaToday) return false;
       if (filter === 'government' && !job.govt || filter === 'local' && !job.local) return false;
-      if (job.news && !question) return false;
-      if (district && !new RegExp('\\b' + district + '\\b','i').test(job.terms)) return false;
+      if (job.news && (!question || nearby)) return false;
+      if (nearby && area.value && job.region !== area.value) return false;
+      if (district && !job.places.includes(district)) return false;
       return matches(job.terms, question);
     });
+    if (nearby) $('#nearby-count').textContent = list.length + (list.length === 1 ? ' listed job' : ' listed jobs') +
+      (district || area.value ? ' in ' + (district || area.value) : ' across all locations');
     if (searching) summary.querySelector('span').textContent = list.length + (list.length === 1 ? ' result' : ' results') +
       (question ? ' for “' + question + '”' : '') + (district ? ' in ' + district : '');
     const previous = document.activeElement;
@@ -206,7 +306,7 @@
       (row?.querySelector(previous.tagName) || heading).focus({preventScroll:true});
     }
     more.hidden = list.length <= limit;
-    empty.hidden = list.length > 0 || !!district;
+    empty.hidden = list.length > 0 || !$('#district-more').hidden;
     if (!empty.hidden) {
       const isSaved = filter === 'saved';
       empty.querySelector('h3').textContent = isSaved ? 'No saved jobs yet' : 'No matching listings';
@@ -220,14 +320,12 @@
     limit = pageSize;
     question = criteria.keyword || '';
     district = criteria.district || '';
+    area.value = districts.includes(district) ? districtRegion(district) : '';
+    cityOptions(district);
+    keyword.value = question;
     form.elements.keyword.value = question;
     form.elements.district.value = district;
-    inflight.get(extra)?.abort();
-    $('#district-more').hidden = !district || key === 'government';
-    if (!$('#district-more').hidden) {
-      $('#district-more h3').textContent = 'More from ' + district;
-      districtSearch(extra, district, job => matches([job.organization,...Object.values(job.details || {})].join(' '),question));
-    }
+    districtResultsForSelection();
     render();
     if (scroll) {
       heading.focus({preventScroll:true});
@@ -238,18 +336,23 @@
   filters.forEach(button => {
     button.onclick = () => {
       const next = button.dataset.filter;
-      const keep = !['saved','global'].includes(next);
+      const keep = filter !== 'local' && !['saved','global'].includes(next);
+      if (next === 'local' || location.hash === '#local') history.replaceState(null,'',next === 'local' ? '#local' : '#jobsSection');
       select(next, false, keep ? {keyword:question, district} : {});
     };
   });
   form.onsubmit = event => {
     event.preventDefault();
-    select('all',true,{keyword:form.elements.keyword.value.trim(),district:form.elements.district.value});
+    history.replaceState(null,'',form.elements.district.value ? '#local' : '#jobsSection');
+    select(form.elements.district.value ? 'local' : 'all',true,{keyword:form.elements.keyword.value.trim(),district:form.elements.district.value});
   };
   document.querySelectorAll('[data-term]').forEach(button => {
     button.onclick = () => select('all',true,{keyword:button.dataset.term});
   });
-  $('#clear-search').onclick = $('.job-empty button').onclick = () => select('all',true);
+  $('#clear-search').onclick = $('.job-empty button').onclick = () => {
+    history.replaceState(null,'','#jobsSection');
+    select('all',true);
+  };
   more.onclick = () => {
     const start = limit;
     limit += pageSize;
@@ -257,16 +360,20 @@
     grid.children[start]?.querySelector('a').focus({preventScroll:true});
   };
   function openSection(hash) {
-    const key = {'#saved':'saved','#jobsSection':'all','#global':'global','#government':'government'}[hash];
+    const key = {'#local':'local','#saved':'saved','#jobsSection':'all','#global':'global','#government':'government'}[hash];
     if (key) select(key,true);
     return !!key;
   }
   document.querySelectorAll('a[href^="/#"]').forEach(link => {
     link.addEventListener('click', event => {
-      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && openSection(link.hash)) event.preventDefault();
+      if (event.ctrlKey || event.metaKey || event.shiftKey || link.pathname !== '/') return;
+      if (openSection(link.hash)) {
+        event.preventDefault();
+        if (location.hash !== link.hash) history.pushState(null,'',link.hash);
+      }
     });
   });
-  window.addEventListener('hashchange', () => openSection(location.hash));
+  window.addEventListener('hashchange', () => location.hash ? openSection(location.hash) : select('all'));
   window.addEventListener('storage', event => {
     if (!event.key || event.key === storageKey) { loadSaved(); showCount(); render(); }
   });
@@ -275,4 +382,5 @@
   showCount();
   collect();
   if (!openSection(location.hash)) render();
+  loadCommunity();
 })();

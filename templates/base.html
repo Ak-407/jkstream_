@@ -17,7 +17,7 @@
 <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
 {% set member = session.get('_user_id') %}
 {% set username = (session.get('username') or 'Member').split('@')[0] %}
-{% set job_links = [('/#jobsSection','Latest jobs','briefcase'),('/#government','Government jobs','bank'),('/#sportsSection','Jobs by district','pin'),('/#global','Global jobs','globe'),('/job-posting','Community jobs','building'),('/#saved','Saved jobs','bookmark')] %}
+{% set job_links = [('/#local','Local jobs','pin'),('/#jobsSection','Latest jobs','briefcase'),('/#government','Government jobs','bank'),('/#global','Global jobs','globe'),('/job-posting','Community jobs','building'),('/#saved','Saved jobs','bookmark')] %}
 {% macro brand() -%}
 <a class="brand" href="/" aria-label="JK Stream home">
   <img src="/static/logo.webp" srcset="/static/logo.webp 96w, /static/story-fallback.webp 500w" sizes="(max-width: 760px) 47px, 62px" alt="" width="62" height="62">
@@ -63,7 +63,7 @@
       {% endif %}
       {% if member %}<span class="member-name" title="{{ username }}">{{ username }}</span>{% endif %}
       {{ account() }}
-      <a class="primary-action post-link" href="/jobform">{{ icon('plus',18) }}Post a Job</a>
+      <a class="primary-action post-link" href="/#local">{{ icon('pin',18) }}Local Jobs</a>
       {% if request.endpoint == 'index' %}<button type="button" class="chat-launch" id="chat-launch" aria-label="Open StreamChat" aria-controls="chat-box" aria-expanded="false">{{ icon('chat',27) }}</button>{% endif %}
       <button type="button" class="icon-btn" id="menuBtn" aria-controls="overlay" aria-expanded="false" aria-label="Open navigation">{{ icon('menu',24) }}</button>
     </div>
@@ -77,7 +77,7 @@
     {{ job_navigation() }}
     <span class="menu-label">Career tools</span>
     {{ tools() }}
-    <a class="primary-action" href="/jobform">{{ icon('plus',18) }}Post a Job</a>
+    <a class="primary-action" href="/#local">{{ icon('pin',18) }}Local Jobs</a>
   </nav>
   <div class="drawer-account">{% if member %}<span>{{ username }}</span>{% else %}<a href="/register">Create an account</a>{% endif %}{{ account() }}</div>
 </dialog>
@@ -88,7 +88,7 @@
       <div>{{ brand() }}<p>Jobs, exams and local news from Jammu &amp; Kashmir and beyond.</p></div>
       <div><h2>Browse</h2><a href="/#jobsSection">Latest jobs</a><a href="/#sportsSection">Jobs by district</a><a href="/#updates">News &amp; updates</a></div>
       <div><h2>Career tools</h2><a href="/exam">Mock tests</a><a href="/resume">Resume tools</a><a href="/chatmodel">Ask StreamChat</a></div>
-      <div><h2>Community</h2><a href="/job-posting">Community jobs</a><a href="/jobform">Post a job</a>{% if not member %}<a href="/register">Create an account</a>{% else %}<a href="/#saved">Saved jobs</a>{% endif %}</div>
+      <div><h2>Community</h2><a href="/job-posting">Community jobs</a><a href="/#local">Local jobs</a>{% if not member %}<a href="/register">Create an account</a>{% else %}<a href="/#saved">Saved jobs</a>{% endif %}</div>
     </div>
     <section class="community-stats" aria-label="JK Stream community" data-community-stats="{{ url_for('site_stats') }}">
       <dl>{% for key,label in [('visitors','Visitors'),('accounts','Registered accounts'),('google','Google signups'),('facebook','Facebook signups')] %}

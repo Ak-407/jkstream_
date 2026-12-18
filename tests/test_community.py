@@ -85,6 +85,20 @@ class CommunityFlows(unittest.TestCase):
             self.assertEqual(c.post('/login', data={**form,'username':ident,'password':'wrong'}).status_code, 401)
             self.assertEqual(c.post('/login', data={**form,'username':ident,'password':ACCOUNT['password']}).location, '/jobform')
 
+    def test_local_listing_summaries_and_detail_link(self):
+        self.signup()
+        form = inputs(self.client.get('/jobform'))
+        data = {**form, **OPENING, 'region': 'Jammu & Kashmir'}
+        self.assertEqual(self.client.post('/postjob', data={**data, 'region': 'Invalid'}).status_code, 400)
+        self.assertEqual(self.client.post('/postjob', data=data).status_code, 303)
+        guest = self.app.test_client()
+        item, = guest.get('/api/community-jobs').get_json()['items']
+        self.assertEqual(item['job_location'], 'Srinagar, Jammu & Kashmir')
+        self.assertNotIn('author_id', item)
+        self.assertNotIn('submission_key', item)
+        page = guest.get('/job-posting', query_string={'listing':item['id']})
+        self.assertIn(OPENING['detail'].strip(), page.get_data(as_text=True))
+
     def test_registration_validates_and_preserves_existing_accounts(self):
         self.assertEqual(self.signup(target='//example.org').location, '/')
         for account, code in (({**ACCOUNT, 'email': 'second@example.org', 'username': 'newmember'},409),

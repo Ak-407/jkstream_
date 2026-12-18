@@ -251,3 +251,33 @@ a.notification-row:hover,.notification-row:hover .icon { color: var(--brand); }
   .place .icon:last-child { right: 7px; }
   .finder select { font-size: .88rem; padding-right: 22px; }
 }
+.nearby { padding:24px; background:linear-gradient(112deg,#ecf8ed,#e0f3ec); border:1px solid #c6e4d2; border-radius:18px; margin:0 0 22px; animation:reveal-local .28s ease-out; }
+@keyframes reveal-local { from { opacity:.3; transform:translateY(-8px); } }
+.nearby-top,.nearby-bottom { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.nearby-top p { font-size:.9rem; margin-top:4px; color:var(--text); }
+.nearby-fields { display:grid; grid-template-columns:1fr 1fr 1.2fr auto; align-items:end; gap:16px; margin:18px 0 14px; }
+.nearby-fields label { font-size:.82rem; font-weight:700; color:var(--text); }
+.nearby-fields :is(input,select) { display:block; width:100%; height:46px; border-radius:10px; background:white; padding:0 12px; border:1px solid #bed8c7; margin-top:6px; font-size:.92rem; font-weight:550; color:var(--ink); }
+.nearby-fields label,.nearby-fields input { min-width:0; }
+.nearby-bottom,#local-warning { font-size:.84rem; color:var(--text); }
+.nearby-bottom a,#local-reset,#local-warning button { font-weight:700; color:var(--brand-strong); }
+#local-reset { height:46px; padding:0 10px; font-size:.88rem; }
+#local-warning { margin-bottom:16px; }
+#local-warning button { text-decoration:underline; }
+@media(max-width:800px){
+  .nearby { padding:18px; }
+  .nearby-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .nearby-fields :is(input,select) { font-size:1rem; }
+  #local-reset { justify-self:end; }
+}
+@media(max-width:580px){
+  .nearby-top > div { min-width:0; flex:1; }
+  .nearby-top p { display:none; }
+  .nearby-top h3 { font-size:1rem; text-wrap:balance; }
+  .nearby-top .primary-action { padding:0 12px; min-height:42px; font-size:.8rem; gap:4px; }
+  .nearby-fields { grid-template-columns:1fr auto; }
+  .nearby-fields label:nth-child(-n+2) { grid-column:1/-1; }
+  .nearby-bottom { font-size:.78rem; flex-wrap:wrap; }
+  #local-reset { padding:0; }
+  .job-filters button { padding-inline:5px; }
+}

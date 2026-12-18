@@ -1,36 +1,78 @@
 {% extends 'base.html' %}
-{% block title %}Post a job · JK Stream{% endblock %}
-{% macro field(name,label,limit,example='') %}
-<div class="mb-3">
+{% block title %}Post a local job · JK Stream{% endblock %}
+{% macro field(name,label,limit,example) %}
+<div>
   <label for="{{ name }}" class="form-label">{{ label }}</label>
-  <input id="{{ name }}" name="{{ name }}" type="text" class="form-control" maxlength="{{ limit }}" value="{{ request.form.get(name, '') }}" {% if example %}placeholder="{{ example }}"{% endif %} required>
+  <input id="{{ name }}" name="{{ name }}" class="form-control" maxlength="{{ limit }}" value="{{ request.form.get(name, '') }}" placeholder="{{ example }}" required>
 </div>{% endmacro %}
 {% block content %}
-<section class="form-container community-job-form">
-  <a class="board-back" href="{{ url_for('index5') }}">← Community jobs</a>
-  <h1>Post a job</h1>
-  {% if error %}<p role="alert" class="alert alert-danger">{{ error }}</p>{% endif %}
-  <form method="post" action="{{ url_for('post_job') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <input type="hidden" name="submission_id" value="{{ submission_id }}">
-    <div class="job-fields">
-      {{ field('title','Job title',100,'e.g. Staff nurse') }}
-      {{ field('occupation','Occupation',100,'e.g. Nursing') }}
-      {{ field('job_location','Location',100,'e.g. Srinagar or remote') }}
-      <div class="mb-3"><label for="job_type" class="form-label">Employment type</label>
-        <select id="job_type" name="job_type" class="form-select" required>{% for kind in job_types %}
-          <option value="{{ kind }}" {% if request.form.get('job_type') == kind %}selected{% endif %}>{{ kind }}</option>{% endfor %}
-        </select>
+<div class="wrap posting">
+  <a class="board-back" href="/#local">← Local jobs</a>
+  <div class="posting-layout">
+    <aside class="post-guide">
+      <span class="eyebrow">{{ icon('briefcase',17) }} For employers</span>
+      <h1>Post a job</h1>
+      <p>Help people in your area find your opening.</p>
+      <ol>{% for step in ['Job details','Requirements','Review'] %}<li><span>{{ loop.index }}</span>{{ step }}</li>{% endfor %}</ol>
+      <div class="sample-job">
+        <small>Listing preview</small>
+        <h2 id="live-title">Your job title</h2>
+        <p>{{ icon('pin',16) }}<span id="live-place">Location</span></p>
+        <p>{{ icon('briefcase',16) }}<span id="live-type">Employment type</span></p>
+        <strong id="live-pay">Monthly salary</strong>
       </div>
-      {{ field('salary','Monthly salary (INR)',50,'e.g. ₹25,000–₹35,000') }}
-      {{ field('experience','Experience',50,'e.g. 0–2 years') }}
-      {{ field('eligibility','Eligibility',100,'e.g. B.Sc. Nursing') }}
-      {{ field('functional_area','Industry',100,'e.g. Healthcare') }}
-    </div>
-    {{ field('skills','Skills',1000,'e.g. Patient care, record keeping') }}
-    <div class="mb-3"><label for="detail" class="form-label">Job description</label>
-      <textarea id="detail" name="detail" maxlength="3000" class="form-control" rows="5" required>{{ request.form.get('detail','') }}</textarea>
-    </div>
-    <button type="submit" class="submit-btn">Publish job</button>
-  </form>
-</section>{% endblock %}
+    </aside>
+    <form class="publish" method="post" action="{{ url_for('post_job') }}">
+      {% if error %}<p role="alert" class="alert alert-danger">{{ error }}</p>{% endif %}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="submission_id" value="{{ submission_id }}">
+      <fieldset>
+        <legend tabindex="-1">Tell us about the role</legend>
+        <p>All fields are required. You can review the listing before it goes live.</p>
+        <div class="job-fields">
+          {{ field('title','Job title',100,'Staff nurse') }}
+          {{ field('occupation','Occupation',100,'Nursing') }}
+          <div><label for="region" class="form-label">State or union territory</label>
+          <select name="region" id="region" class="form-select" required>
+            {% for region in regions %}<option{% if request.form.get('region','Jammu & Kashmir') == region %} selected{% endif %}>{{ region }}</option>{% endfor %}
+          </select></div>
+          <div><label for="job_location" class="form-label">District or city</label>
+            <input class="form-control" list="towns" name="job_location" id="job_location" maxlength="60" placeholder="Choose or type a location" value="{{ request.form.get('job_location','') }}" required>
+            <datalist id="towns">{% for d in local_districts %}<option value="{{ d }}"></option>{% endfor %}</datalist>
+          </div>
+          <div><label for="job_type" class="form-label">Employment type</label>
+            <select id="job_type" name="job_type" class="form-select" required>{% for kind in job_types %}
+              <option{% if request.form.get('job_type') == kind %} selected{% endif %}>{{ kind }}</option>{% endfor %}
+            </select>
+          </div>
+          {{ field('salary','Monthly salary (INR)',50,'₹25,000–₹35,000') }}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend tabindex="-1">Who are you looking for?</legend>
+        <p>Describe the work and how an applicant can get in touch.</p>
+        <div class="job-fields">
+          {{ field('experience','Experience',50,'0–2 years') }}
+          {{ field('functional_area','Industry',100,'Healthcare') }}
+          {{ field('eligibility','Eligibility',100,'B.Sc. Nursing') }}
+          {{ field('skills','Skills',1000,'Patient care, record keeping') }}
+          <div class="description"><label for="detail" class="form-label">Job description and how to apply</label>
+            <textarea id="detail" name="detail" maxlength="3000" class="form-control" placeholder="Include the organisation, responsibilities, working hours and a public application link or work email." rows="6" required>{{ request.form.get('detail','') }}</textarea>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset hidden>
+        <legend tabindex="-1">Review your listing</legend>
+        <p>These details will be public. Check the location, pay and application instructions.</p>
+        <dl id="review"></dl>
+      </fieldset>
+      <div class="publish-controls">
+        <button type="button" id="previous" hidden>← Back</button>
+        <button type="button" class="primary-action" id="continue" hidden>Continue {{ icon('arrow',17) }}</button>
+        <button type="submit" class="primary-action" id="publish">Publish job {{ icon('send',17) }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script defer src="/static/post-job.js"></script>{% endblock %}

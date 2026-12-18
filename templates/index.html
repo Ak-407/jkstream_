@@ -64,12 +64,31 @@
     <div class="jobs-heading">
       <h2 id="jobs-title" tabindex="-1">Latest jobs</h2>
       <div class="job-filters" role="group" aria-label="Filter jobs">
-        {% for key,label in [('all','All jobs'),('local','J&K jobs'),('government','Government'),('global','Global jobs')] %}
+        {% for key,label in [('all','All jobs'),('local','Local jobs'),('government','Government'),('global','Global jobs')] %}
           <button type="button" data-filter="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>
         {% endfor %}
       </div>
       <button type="button" class="saved-jobs" data-filter="saved" aria-pressed="false">{{ icon('bookmark',18) }}Saved<span id="saved-count" hidden></span></button>
     </div>
+    <section hidden class="nearby" id="nearby" aria-label="Local job filters">
+      <div class="nearby-top">
+        <div><h3>Where do you want to work?</h3><p>Choose a location or browse all local openings.</p></div>
+        <a class="primary-action" href="/jobform">{{ icon('plus',18) }}Post a Job</a>
+      </div>
+      <div class="nearby-fields">
+        <label>State or union territory
+          <select id="local-region"><option value="">All states and UTs</option>
+          {% for region in regions %}<option>{{ region }}</option>{% endfor %}</select>
+        </label>
+        <label>District or city
+          <select id="local-city"><option value="">All locations</option></select>
+        </label>
+        <label>Job or company<input type="search" id="local-query" maxlength="120" placeholder="e.g. Teacher"></label>
+        <button id="local-reset" type="button">Reset</button>
+      </div>
+      <div class="nearby-bottom"><span id="nearby-count" role="status"></span><a href="/job-posting">Community posts {{ icon('arrow',16) }}</a></div>
+    </section>
+    <p hidden id="local-warning" role="status">Community posts could not load. <button type="button">Retry</button></p>
     <div id="search-summary" hidden><span role="status"></span><button id="clear-search" type="button">Clear search {{ icon('close',15) }}</button></div>
     <div id="matching">
       <div class="openings-grid" id="job-grid"></div>
