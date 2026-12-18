@@ -201,3 +201,20 @@ dialog::backdrop { background: #082f2366; backdrop-filter: blur(3px); }
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }
+
+.app-notice {
+  position: fixed; z-index: 18; inset-inline: 0; margin-inline: auto;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px)); width: min(344px, 100% - 28px);
+  display: flex; align-items: center; gap: 12px; padding: 13px 16px 13px 13px;
+  border-radius: 18px; background: linear-gradient(110deg, #073f31, #096649);
+  color: #d5f8e6; box-shadow: 0 8px 32px #092e2538, 0 0 0 1px #ffffff80;
+  font-size: .82rem; line-height: 1.45;
+}
+.app-notice:hover { color: white; }
+.app-notice img { padding: 3px; border-radius: 12px; background: #fff; }
+.app-notice strong { display: block; font-size: 1rem; color: #fff; margin-bottom: 2px; }
+.app-notice .icon { margin-left: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .app-notice { animation: app-arrive .18s ease-out; }
+  @keyframes app-arrive { from { opacity: 0; transform: translateY(10px); } }
+}

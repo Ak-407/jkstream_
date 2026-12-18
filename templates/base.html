@@ -85,7 +85,7 @@
 <footer class="site-footer">
   <div class="wrap">
     <div class="footer-top">
-      <div>{{ brand() }}<p>Jobs, exams and local news from Jammu &amp; Kashmir and beyond.</p></div>
+      <div>{{ brand() }}<p>Jobs, exams and local news from Jammu &amp; Kashmir and beyond.</p><a href="/mobile/app.html">Open JK Stream on mobile {{ icon('arrow',15) }}</a></div>
       <div><h2>Browse</h2><a href="/#jobsSection">Latest jobs</a><a href="/#sportsSection">Jobs by district</a><a href="/#updates">News &amp; updates</a></div>
       <div><h2>Career tools</h2><a href="/exam">Mock tests</a><a href="/resume">Resume tools</a><a href="/chatmodel">Ask StreamChat</a></div>
       <div><h2>Community</h2><a href="/job-posting">Community jobs</a><a href="/#local">Local jobs</a>{% if not member %}<a href="/register">Create an account</a>{% else %}<a href="/#saved">Saved jobs</a>{% endif %}</div>
@@ -98,5 +98,12 @@
     </section>
   </div>
 </footer>
+<div role="status" aria-atomic="true">
+  <a class="app-notice" href="/mobile/app.html" hidden>
+    <img src="/static/logo.webp" width="44" height="44" alt="">
+    <span><strong>JK Stream web app</strong>Available on iOS and Android</span>
+    {{ icon('arrow',20) }}
+  </a>
+</div>
 {% block scripts %}{% endblock %}
 </body></html>
