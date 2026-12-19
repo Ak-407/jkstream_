@@ -68,7 +68,10 @@ function showAppNotice() {
 
   notice.hidden = false;
   const dismiss = () => { notice.hidden = true; };
-  window.setTimeout(dismiss, 5000);
+  // Start the three-second countdown after the notice has a chance to paint.
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => window.setTimeout(dismiss, 3000));
+  });
   window.addEventListener('pagehide', dismiss, {once: true});
 }
 
