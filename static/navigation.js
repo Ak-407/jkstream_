@@ -60,7 +60,7 @@ function showAppNotice() {
   const notice = document.querySelector('.app-notice');
   if (!notice || document.hidden) return;
   document.removeEventListener('visibilitychange', showAppNotice);
-  const key = 'jkstream:app-notice:v1';
+  const key = 'jkstream:app-notice:v2';
   try {
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, 'shown');
