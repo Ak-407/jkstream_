@@ -56,32 +56,21 @@ if (communityStats) {
   });
 }
 
-// function showAppNotice() {
-//   const notice = document.querySelector('.app-notice');
-//   if (!notice || document.hidden) return;
-//   document.removeEventListener('visibilitychange', showAppNotice);
-//   const key = 'jkstream:app-notice:v1';
-//   try {
-//     if (sessionStorage.getItem(key)) return;
-//     sessionStorage.setItem(key, 'shown');
-//   } catch { /* Storage may be disabled. The timer still dismisses the notice. */ }
-
-//   notice.hidden = false;
-//   const dismiss = () => { notice.hidden = true; };
-//   window.setTimeout(dismiss, 5000);
-//   window.addEventListener('pagehide', dismiss, {once: true});
-// }
-document.addEventListener('DOMContentLoaded', () => {
+function showAppNotice() {
   const notice = document.querySelector('.app-notice');
-
-  if (!notice) return;
+  if (!notice || document.hidden) return;
+  document.removeEventListener('visibilitychange', showAppNotice);
+  const key = 'jkstream:app-notice:v1';
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, 'shown');
+  } catch { /* Storage may be disabled. The timer still dismisses the notice. */ }
 
   notice.hidden = false;
-
-  setTimeout(() => {
-    notice.hidden = true;
-  }, 5000);
-});
+  const dismiss = () => { notice.hidden = true; };
+  window.setTimeout(dismiss, 5000);
+  window.addEventListener('pagehide', dismiss, {once: true});
+}
 
 if (document.hidden) document.addEventListener('visibilitychange', showAppNotice);
 else showAppNotice();
