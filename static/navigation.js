@@ -68,7 +68,7 @@ function showAppNotice() {
 
   notice.hidden = false;
   const dismiss = () => { notice.hidden = true; };
-  window.setTimeout(dismiss, 2000);
+  window.setTimeout(dismiss, 5000);
   window.addEventListener('pagehide', dismiss, {once: true});
 }
 
