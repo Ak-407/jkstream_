@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:;">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf4f1;color:#102f27;font:16px system-ui}
+nav{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;background:white;position:sticky;top:0;box-shadow:0 1px 5px #102f2715}
+button{border:0;border-radius:12px;background:#086747;color:white;font:600 15px system-ui;min-height:44px;padding:0 16px}
+button:disabled{opacity:.4}
+canvas{display:block;margin:12px auto;width:96%;background:white;box-shadow:0 2px 10px #102f2715}
+p{text-align:center;padding:12px;line-height:1.5}
+input{width:56px;min-height:40px;border:1px solid #bccdc4;border-radius:10px;font:16px system-ui;text-align:center;color:#102f27}
+</style></head>
+<body>
+<nav>
+<button id="prev" disabled>Back</button>
+<span><input aria-label="Page" id="page" inputmode="numeric" value="1" disabled> / <span id="count">…</span></span>
+<button id="next" disabled>Next</button>
+</nav>
+<p id="status" role="status">Opening notice…</p>
+<canvas></canvas>
+<!-- local modules -->
+<script type="module">
+const $ = id => document.getElementById(id);
+const canvas = document.querySelector('canvas');
+const status = $('status'), prev = $('prev'), next = $('next'), pageInput = $('page');
+function error() {
+  status.hidden = false;
+  status.textContent = 'Could not display this notice. Close it and try again.';
+}
+try {
+  const bytes = Uint8Array.from(atob('@@DOCUMENT@@'), c => c.charCodeAt(0));
+  const pdf = await globalThis.pdfjsLib.getDocument({
+    data: bytes, useWasm: false, isEvalSupported: false, maxImageSize: 24000000,
+  }).promise;
+  let current=1;
+  $('count').textContent = pdf.numPages;
+  async function draw(n) {
+    current = Math.max(1, Math.min(pdf.numPages, n || 1));
+    prev.disabled = next.disabled = pageInput.disabled = true;
+    pageInput.value = current;
+    try {
+      const page = await pdf.getPage(current);
+      const base = page.getViewport({scale:1});
+      const viewport = page.getViewport({scale:Math.min(1800/base.width,2600/base.height)});
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({canvas, viewport}).promise;
+      page.cleanup();
+      status.hidden = true;
+      window.scrollTo(0,0);
+    } catch {error()}
+    prev.disabled = current === 1;
+    next.disabled = current === pdf.numPages;
+    pageInput.disabled = false;
+  }
+  prev.onclick = () => draw(current-1);
+  next.onclick = () => draw(current+1);
+  pageInput.onchange = () => draw(parseInt(pageInput.value,10));
+  pageInput.onkeydown = event => {if(event.key === 'Enter')pageInput.blur()};
+  await draw(1);
+} catch {error()}
+</script></body></html>
