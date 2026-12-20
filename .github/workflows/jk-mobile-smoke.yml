@@ -1,0 +1,76 @@
+name: JK Stream in-app Android checks
+on:
+  push:
+    branches: [qa/jk-inapp]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    env:
+      RUN: '50655037849'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start Android with ARM translation
+        run: |
+          if [ ! -w /dev/kvm ]; then sudo setfacl -m u:"$USER":rw /dev/kvm; fi
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager --install "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" > "$RUNNER_TEMP/sdk.log"
+          echo no | avdmanager create avd -n smoke -k "system-images;android-34;google_apis;x86_64" --device pixel_6
+          adb start-server
+          nohup emulator -avd smoke -no-audio -no-boot-anim -no-window -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
+          timeout 200 adb wait-for-device || { tail -n 12 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell getprop ro.product.cpu.abilist
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+      - name: Install previous Expo build
+        uses: actions/download-artifact@v4
+        with:
+          name: JKStream-Expo
+          github-token: ${{ github.token }}
+          run-id: 50263442600
+          path: old
+      - name: Wait for update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          adb install old/JKStream-Expo.apk
+          for i in {1..40}; do
+            status=$(gh run view "$RUN" --json status,conclusion --jq '.conclusion // .status')
+            if [ "$status" = success ]; then exit 0; fi
+            if [ "$status" = failure ]; then exit 1; fi
+            sleep 10
+          done
+          exit 1
+      - name: Download updated Expo build
+        uses: actions/download-artifact@v4
+        with:
+          name: JKStream-Expo
+          github-token: ${{ github.token }}
+          run-id: ${{ env.RUN }}
+          path: new
+      - name: Verify upgrade, account screen and in-app navigation
+        run: |
+          adb install -r new/JKStream-Expo.apk
+          adb shell dumpsys package in.jkstream.expoapp | grep 'versionName=1.2.0'
+          adb logcat -c
+          adb shell am start -W -n in.jkstream.expoapp/.MainActivity
+          python3 -u qa/android_smoke.py
+      - name: Print runtime errors
+        if: failure()
+        run: adb logcat -b crash -d | tail -n 40
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: JKStream-UI
+          path: qa/*.png
+          if-no-files-found: ignore
+          retention-days: 1
