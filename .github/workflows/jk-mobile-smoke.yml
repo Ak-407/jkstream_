@@ -77,7 +77,7 @@ jobs:
           adb shell dumpsys package in.jkstream.expoapp | grep primaryCpuAbi
           adb logcat -c
           adb shell am start -W -n in.jkstream.expoapp/.MainActivity
-          python3 -u qa/android_smoke.py
+          python3 -u qa/resume_check.py
       - name: Print runtime errors
         if: failure()
         run: |
