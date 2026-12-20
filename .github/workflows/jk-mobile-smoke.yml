@@ -20,11 +20,21 @@ jobs:
         run: |
           if [ ! -w /dev/kvm ]; then sudo setfacl -m u:"$USER":rw /dev/kvm; fi
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           sdkmanager --install "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" > "$RUNNER_TEMP/sdk.log"
           echo no | avdmanager create avd -n smoke -k "system-images;android-34;google_apis;x86_64" --device pixel_6
+          ini=$(find "$HOME" "$RUNNER_TEMP" -name smoke.ini -print -quit)
+          test -f "$ini"
+          export ANDROID_AVD_HOME="$(dirname "$ini")"
+          emulator -list-avds | grep -x smoke
           adb start-server
           nohup emulator -avd smoke -no-audio -no-boot-anim -no-window -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
-          timeout 200 adb wait-for-device || { tail -n 12 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          pid=$!
+          sleep 6
+          kill -0 "$pid" || { tail -n 40 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          timeout 100 adb wait-for-device || { tail -n 12 "$RUNNER_TEMP/emulator.log"; exit 1; }
           timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
           adb shell getprop ro.product.cpu.abilist
           adb shell input keyevent 82
