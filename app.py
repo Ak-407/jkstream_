@@ -18,6 +18,39 @@ ROOT = Path(__file__).resolve().parent
 init_community(app)
 
 
+def publisher_image(container, base_url):
+    """Find an actual publisher photo, including lazy images and noscript fallbacks."""
+    if container is None:
+        return ""
+    candidates = []
+    for image in container.select("img, picture source"):
+        for key in ("data-src-hq", "data-lazy-src", "data-src", "data-original",
+                    "data-original-src", "data-lazy", "data-url"):
+            if image.get(key):
+                candidates.append(image[key])
+        for key in ("data-srcset", "data-lazy-srcset", "srcset"):
+            for entry in re.split(r",\s+", image.get(key, "")):
+                parts = entry.split()
+                if parts:
+                    candidates.append(parts[0])
+        candidates.append(image.get("src", ""))
+    for candidate in candidates:
+        value = candidate.strip()
+        if not value or value.startswith(("#", "data:")):
+            continue
+        try:
+            parsed = urlparse(urljoin(base_url, value))
+            if (parsed.scheme not in ("http", "https") or not parsed.hostname or
+                    parsed.username or parsed.password or not parsed.path.strip("/")):
+                continue
+            if re.search(r"(?:blank|placeholder|spacer|transparent|pixel|1x1)\.(?:gif|png|webp|jpg)$", parsed.path, re.I):
+                continue
+            return parsed._replace(scheme="https", fragment="").geturl()
+        except ValueError:
+            continue
+    return ""
+
+
 def gkscrape_news():
     jobnews_list = []
 
@@ -41,8 +74,7 @@ def gkscrape_news():
                     link = url_tag["href"] if url_tag else "N/A"
 
                     img_container = article.find("div", class_="cm-featured-image")
-                    img_tag = img_container.find("img") if img_container else None
-                    image = img_tag["src"] if img_tag else "/static/m.png"
+                    image = publisher_image(img_container or article, job_url)
 
                     description_tag = article.find("div", class_="cm-entry-summary")
                     description = description_tag.get_text(strip=True) if description_tag else "No description available"
@@ -90,8 +122,8 @@ def scrape_news():
             title_tag = article.find('a', class_='title')
             title_text = title_tag.get_text() if title_tag else "No title available"
 
-            image_tag = article.find('img', class_='rms_img')
-            image_url = "https:" + image_tag['data-src-hq'] if image_tag and 'data-src-hq' in image_tag.attrs else "/static/m.png"
+            photo = article.select_one("img.rms_img")
+            image_url = publisher_image(photo.parent if photo else article, url)
 
             link_tag = article.find('a', class_='title')
             link_url = link_tag['href'] if link_tag and 'href' in link_tag.attrs else "#"
@@ -108,7 +140,7 @@ def scrape_news():
 
             news_list.append({
                 'title': title_text,
-                'image_url': image_url if image_url != "No image available" else image_url,
+                'image_url': image_url,
                 'base_url': base_url,
                 'link': link_url,
                 'desc': desc,
@@ -132,10 +164,9 @@ def jkalerts_posts(category, *, headlines=False):
         href = urljoin(url, title["href"])
         item = {"title": title.get_text(" ", strip=True), "link": href}
         if not headlines:
-            image = post.select_one("img.wp-post-image, img")
-            image_url = (image.get("data-src") or image.get("src")) if image else None
+            image_url = publisher_image(post, url)
             item.update(read_more_url=href, read_more_title=title.get("title") or "Read more",
-                        image_url=urljoin(url, image_url) if image_url else "")
+                        image_url=image_url)
             for key, selector in (("date", ".post-date-ribbon, time"), ("info", ".post-info"),
                                   ("content", ".post-content, .entry-summary")):
                 part = post.select_one(selector)
@@ -622,7 +653,18 @@ from datetime import timedelta, timezone
 _feed_cache = {}
 
 
-def feed_response(items, updated):
+PHOTO_FEEDS = {"news", "news2", "gknews"}
+
+
+def feed_response(items, updated, key=None):
+    if key in PHOTO_FEEDS:
+        # Preserve publisher URLs for older clients and as a backup if the local thumbnail fails.
+        images = saved_image_urls()
+        items = [
+            dict(item, thumbnail=url_for("static", filename=filename)) if
+            (filename := images.get(item.get("image_url") or item.get("gkimage_url"))) else item
+            for item in items
+        ]
     response = jsonify(items)
     response.headers["X-Feed-Updated"] = updated
     response.headers["Cache-Control"] = "public, max-age=60, s-maxage=300, stale-while-revalidate=1800"
@@ -642,7 +684,7 @@ def public_feed(key, *sources):
     with _feed_locks[key]:
         cached_at, items, updated = _feed_cache.get(key, (0, [], ""))
         if items and monotonic() - cached_at < 300:
-            return feed_response(items, updated)
+            return feed_response(items, updated, key)
         if len(sources) == 1:
             fresh = read_publisher(sources[0])
         else:
@@ -656,12 +698,12 @@ def public_feed(key, *sources):
         if fresh:
             updated = datetime.now(timezone.utc).isoformat(timespec="seconds")
             _feed_cache[key] = monotonic(), fresh, updated
-            return feed_response(fresh, updated)
-        if not items and key in ("freejobalert", "jobupdates", *jk_feeds.BOARDS):
+            return feed_response(fresh, updated, key)
+        if not items and key in ("freejobalert", "jobupdates", *jk_feeds.BOARDS, *PHOTO_FEEDS):
             snapshot = feed_snapshots().get(key, {})
             items, updated = snapshot.get("items"), snapshot.get("updated", "")
         if items:
-            response = jsonify(items)
+            response = feed_response(items, updated, key)
             response.headers.update({"X-Feed-Stale": "1", "X-Feed-Updated": updated, "Cache-Control": "no-store"})
             return response
         return jsonify({"error": "Source unavailable"}), 502

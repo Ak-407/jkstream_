@@ -46,7 +46,7 @@ def fetch(name):
 def cache_thumbnail(url):
     """Keep small linked publisher thumbnails local for the next page load."""
     location = urlsplit(url)
-    if location.scheme != "https" or location.hostname not in {"jkalerts.com", "jkadworld.com", "www.jkalerts.com", "www.jkadworld.com"}:
+    if location.scheme != "https" or location.hostname not in {"jkalerts.com", "jkadworld.com", "www.jkalerts.com", "www.jkadworld.com", "th.bing.com"}:
         return url, None
     name = "feed-thumbs/" + hashlib.sha256(url.encode()).hexdigest()[:24] + ".webp"
     path = ROOT / "static" / name
