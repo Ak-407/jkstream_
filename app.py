@@ -1406,16 +1406,21 @@ def rank_jobs(resume_text, top_n=5, semantic_weight=0.7, skill_weight=0.3):
 # ---------------------------
 
 
+@app.post('/api/mobile/resume', endpoint='mobile_resume')
 @app.route('/resume', methods=['GET', 'POST'])
 def handle_resume():
     if request.method == 'POST':
         file = request.files.get('resume')
         if not file or file.filename == '':
             error = "Please upload a resume file."
+            if request.endpoint == 'mobile_resume':
+                return jsonify(error=error), 400
             return render_template('resume.html', error=error)
 
         if not allowed_file(file.filename):
             error = "Unsupported file type. Please upload a PDF, DOCX, or TXT file."
+            if request.endpoint == 'mobile_resume':
+                return jsonify(error=error), 400
             return render_template('resume.html', error=error)
 
         filename = secure_filename(file.filename)
@@ -1427,8 +1432,10 @@ def handle_resume():
         MIN_TEXT_LENGTH = 50
 
         if isinstance(resume_text, str) and (resume_text.startswith("Error:") or len(resume_text) < MIN_TEXT_LENGTH):
-            error_msg = f"Failed to extract sufficient text from {filename}. The file might be empty, corrupted, or a scanned/image-based PDF. Please use a text-based file."
-            return render_template('resume.html', error=error_msg)
+            error = f"Failed to extract sufficient text from {filename}. The file might be empty, corrupted, or a scanned/image-based PDF. Please use a text-based file."
+            if request.endpoint == 'mobile_resume':
+                return jsonify(error=error), 400
+            return render_template('resume.html', error=error)
 
         # ----------------- CLASSIC ATS PART -----------------
         job_keywords = ['python', 'machine learning', 'data science']  # Example keywords
@@ -1440,6 +1447,9 @@ def handle_resume():
 
         # ----------------- FUTURISTIC AI MATCH PART -----------------
         ranked_results = rank_jobs(resume_text)
+        if request.endpoint == 'mobile_resume':
+            return jsonify(category=str(category) if category is not None else None,
+                           score=ats_score_keywords, experience=experience, skills=skills, matches=ranked_results)
 
 
         return render_template(

@@ -52,6 +52,47 @@ class CommunityFlows(unittest.TestCase):
         self.app.add_url_rule('/', 'index', lambda: 'JK Stream')
         self.client = self.app.test_client()
 
+    def test_mobile_auth_publishing_logout(self):
+        def post(path, **data):
+            response = self.client.post('/api/mobile/' + path, data=data)
+            self.assertTrue(response.is_json)
+            self.assertIn('no-store', response.headers['Cache-Control'])
+            return response
+
+        def state():
+            return self.client.get('/api/mobile/session').get_json()
+
+        self.assertIsNone(state()['username'])
+        self.assertEqual(post('jobs', **OPENING).status_code, 401)
+        self.assertEqual(post('register', **ACCOUNT).status_code, 400)
+        account = post('register', csrf_token=state()['csrf_token'], **ACCOUNT).get_json()
+        self.assertEqual(account['username'], ACCOUNT['username'])
+        self.assertNotIn('password', account)
+        self.assertEqual(state()['username'], ACCOUNT['username'])
+        data = {**OPENING, 'region': 'Jammu & Kashmir', 'csrf_token': account['csrf_token'],
+                'submission_id': account['submission_id']}
+        self.assertEqual(post('jobs', **dict(data, csrf_token='wrong')).status_code, 400)
+        result = post('jobs', **data)
+        self.assertEqual(result.status_code, 201)
+        self.assertEqual(post('jobs', **data).get_json(), result.get_json())
+        url = '/api/mobile/jobs/' + str(result.get_json()['id'])
+        listing = self.app.test_client().get(url).get_json()
+        self.assertEqual(listing['title'], OPENING['title'])
+        self.assertNotIn('author_id', listing)
+        self.assertNotIn('submission_key', listing)
+        self.assertEqual(post('logout').status_code, 400)
+        self.assertEqual(post('logout', csrf_token=state()['csrf_token']).status_code, 200)
+        self.assertIsNone(state()['username'])
+        self.assertEqual(post('jobs', **data).status_code, 401)
+        self.assertEqual(post('login', csrf_token=state()['csrf_token'],
+                              username=ACCOUNT['email'], password='incorrect').status_code, 401)
+        for name in (ACCOUNT['email'], ACCOUNT['username']):
+            result = post('login', csrf_token=state()['csrf_token'],
+                          username=name, password=ACCOUNT['password'])
+            self.assertEqual(result.get_json()['username'], ACCOUNT['username'])
+            self.assertEqual(self.client.get('/jobform').status_code, 200)
+            post('logout', csrf_token=state()['csrf_token'])
+
     def signup(self, client=None, account=None, target='/jobform'):
         client = client or self.client
         form = inputs(client.get('/register', query_string={'next': target}))

@@ -120,6 +120,12 @@ def init_community(app):
     app.add_url_rule('/jobform', 'index6', login_required(job_form))
     app.add_url_rule('/postjob', 'post_job', login_required(post_job), methods=['POST'])
     app.add_url_rule('/community/stats', 'site_stats', site_stats, methods=['GET', 'POST'])
+    app.add_url_rule('/api/mobile/session', 'mobile_session', mobile_session)
+    app.add_url_rule('/api/mobile/login', 'mobile_login', login, methods=['POST'])
+    app.add_url_rule('/api/mobile/register', 'mobile_register', register, methods=['POST'])
+    app.add_url_rule('/api/mobile/logout', 'mobile_logout', logout, methods=['POST'])
+    app.add_url_rule('/api/mobile/jobs', 'mobile_publish', mobile_publish, methods=['POST'])
+    app.add_url_rule('/api/mobile/jobs/<int:listing>', 'mobile_listing', mobile_listing)
     app.after_request(visitor_cookie)
     app.register_error_handler(SQLAlchemyError, database_unavailable)
     app.cli.command('init-community')(initialize_community_database)
@@ -158,7 +164,34 @@ def valid_form():
     return bool(expected and received.isascii() and hmac.compare_digest(expected, received))
 
 
+def mobile_session():
+    if not current_app.config['COMMUNITY_ENABLED']:
+        return jsonify(error='Accounts are temporarily unavailable.'), 503
+    username = current_user.username if current_user.is_authenticated else None
+    return jsonify(username=username, csrf_token=csrf_token(), regions=REGIONS,
+                   districts=DISTRICTS, job_types=JOB_TYPES,
+                   submission_id=secrets.token_hex(16) if username else None)
+
+
+def mobile_publish():
+    if not current_user.is_authenticated:
+        return jsonify(error='Please sign in to post this job.'), 401
+    return post_job()
+
+
+def mobile_listing(listing):
+    if not current_app.config['COMMUNITY_ENABLED']:
+        return jsonify(error='Local listings are temporarily unavailable.'), 503
+    ensure_schema()
+    job = db.session.get(Job, listing) if 0 < listing <= 2147483647 else None
+    if job is None:
+        return jsonify(error='This listing is no longer available.'), 404
+    return jsonify(id=job.id, **{name: getattr(job, name) for name in JOB_FIELDS})
+
+
 def auth_page(signup=False, error=None, status=200):
+    if request.endpoint in ('mobile_login', 'mobile_register'):
+        return jsonify(error=error), status
     return render_template('register.html' if signup else 'login.html', error=error), status
 
 
@@ -166,6 +199,9 @@ def signed_in(user, target):
     session.clear()
     login_user(user)
     session['username'] = user.username or 'Member'
+    if request.endpoint in ('mobile_login', 'mobile_register'):
+        session.permanent = True
+        return mobile_session()
     return redirect(target, 303)
 
 
@@ -236,9 +272,13 @@ def logout():
     if request.method == 'GET':
         return render_template('logout.html')
     if not valid_form():
+        if request.endpoint == 'mobile_logout':
+            return jsonify(error='Your session changed. Please try again.'), 400
         return render_template('logout.html', error='This form expired. Please submit it again.'), 400
     logout_user()
     session.clear()
+    if request.endpoint == 'mobile_logout':
+        return jsonify(username=None)
     return redirect(url_for('index'), 303)
 
 
@@ -336,6 +376,8 @@ def job_board():
 
 
 def job_form(error=None, status=200):
+    if request.endpoint == 'mobile_publish':
+        return jsonify(error=error), status
     form_id = request.form.get('submission_id', '')
     if not re.fullmatch('[0-9a-f]{32}', form_id):
         form_id = secrets.token_hex(16)
@@ -371,6 +413,8 @@ def post_job():
         job = db.session.scalar(select(Job).where(Job.submission_key == key))
         if job is None:
             raise
+    if request.endpoint == 'mobile_publish':
+        return jsonify(id=job.id), 201
     return redirect(url_for('index5', _anchor=f'job-{job.id}'), 303)
 
 
@@ -397,6 +441,9 @@ def visitor_cookie(response):
         set_visitor_cookie(response)
         response.cache_control.private = True
         response.cache_control.no_store = True
+    if request.path.startswith('/api/mobile/'):
+        response.cache_control.no_store = True
+        response.cache_control.private = True
     if request.endpoint in AUTH_PAGES | {'logout', 'index6', 'post_job', 'site_stats'} or (full_page and session.get('_user_id')):
         response.cache_control.no_store = True
         response.cache_control.private = True
@@ -421,7 +468,7 @@ def site_stats():
 def database_unavailable(error):
     db.session.rollback()
     current_app.logger.warning('Community database unavailable (%s)', type(error).__name__)
-    if request.endpoint == 'site_stats':
+    if request.endpoint == 'site_stats' or request.path.startswith('/api/mobile/'):
         return jsonify(error='Community counts are temporarily unavailable.'), 503
     return make_response(render_template('error.html',
                          error_message='The community database is temporarily unavailable. Please try again shortly.'), 503)
