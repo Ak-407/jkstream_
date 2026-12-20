@@ -24,9 +24,10 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm install --no-audit --no-fund
+      - run: npm test
       - run: npx expo prebuild --platform android --no-install
       - run: npx expo export --platform ios --max-workers 2
-      - run: cd android && bash gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a -Pandroid.enableMinifyInReleaseBuilds=false --max-workers=2 --no-daemon
+      - run: cd android && bash gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 -Pandroid.enableMinifyInReleaseBuilds=false --max-workers=2 --no-daemon
         env:
           NODE_ENV: production
       - run: cp android/app/build/outputs/apk/release/app-release.apk JKStream-Expo.apk
