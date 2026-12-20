@@ -18,22 +18,26 @@ def screen():
     tree = ET.fromstring(shell('cat','/sdcard/check.xml'))
     return [(node.get('package'),(node.get('text','')+' '+node.get('content-desc','')).strip(),node.get('bounds')) for node in tree.iter('node')]
 
-def find(label, tap=False, timeout=28):
+def find(label, tap=False, timeout=32, scroll=False):
     end=time.time()+timeout
     rows=[]
+    attempts=0
     while time.time() < end:
         time.sleep(.7)
         try:
             rows=screen()
         except (ET.ParseError,subprocess.SubprocessError):
             continue
-        for package, text, bounds in rows:
+        attempts+=1
+        for package, text, bounds in sorted(rows, key=lambda item: len(item[1])):
             if package == PACKAGE and (label == text or label in text):
                 print('Verified in JK Stream',label)
                 if tap:
                     x,y,r,b=map(int,re.findall(r'\d+',bounds))
                     shell('input','tap',(x+r)//2,(y+b)//2)
                 return
+        if scroll and attempts % 2 == 0:
+            shell('input','swipe',560,1700,560,870,350)
     snapshot('issue')
     print([(p, t[:42]) for p,t,_ in rows if t][:30])
     raise AssertionError(label)
@@ -45,7 +49,9 @@ def back():
 find('Account',True,60)
 find('Email or username')
 snapshot('sign-in')
-find('Create an account',True)
+find('Sign in', True)
+find('Please fill in all fields.')
+find('Create an account',True,scroll=True)
 find('Email address')
 snapshot('registration')
 back()
@@ -64,11 +70,23 @@ find('Resume analysis',True)
 find('Choose file')
 snapshot('resume')
 back()
-find('Upload an exam notice',True)
+find('Upload an exam notice',True,scroll=True)
 find('Extract notice text')
 snapshot('ocr')
 back()
-find('News & resources',True)
-find('News & resources')
+find('News & resources',True,scroll=True)
+find('JKSSB')
 snapshot('news')
+find('Details ›',True,scroll=True)
+find('Close page')
+time.sleep(3)
+snapshot('article')
+find('Close page',True)
+find('Jobs',True)
+find('Local',True)
+find('All local jobs',True)
+find('Details ›',True,scroll=True)
+find('Share listing')
+find('Job title')
+snapshot('local-job')
 print('PASS: in-app screens after upgrade')

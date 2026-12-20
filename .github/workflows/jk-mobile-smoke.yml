@@ -9,9 +9,9 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 17
+    timeout-minutes: 24
     env:
-      RUN: '50655037849'
+      RUN: '50656353292'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,7 +53,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           adb install old/JKStream-Expo.apk
-          for i in {1..40}; do
+          for i in {1..88}; do
             status=$(gh run view "$RUN" --json status,conclusion --jq '.conclusion // .status')
             if [ "$status" = success ]; then exit 0; fi
             if [ "$status" = failure ]; then exit 1; fi
@@ -71,12 +71,18 @@ jobs:
         run: |
           adb install -r new/JKStream-Expo.apk
           adb shell dumpsys package in.jkstream.expoapp | grep 'versionName=1.2.0'
+          adb shell svc power stayon true
+          adb shell input keyevent 224
+          adb shell wm dismiss-keyguard
+          adb shell dumpsys package in.jkstream.expoapp | grep primaryCpuAbi
           adb logcat -c
           adb shell am start -W -n in.jkstream.expoapp/.MainActivity
           python3 -u qa/android_smoke.py
       - name: Print runtime errors
         if: failure()
-        run: adb logcat -b crash -d | tail -n 40
+        run: |
+          adb logcat -b crash -d | tail -n 40
+          adb logcat -d "ReactNativeJS:E" "*:S" | tail -n 10
       - uses: actions/upload-artifact@v4
         if: always()
         with:
