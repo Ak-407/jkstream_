@@ -384,6 +384,7 @@ function Upload({ cv }) {
     }
   }
   async function analyze() {
+    if (!file || busy) return;
     wait(true);
     fail('');
     try {
@@ -414,10 +415,22 @@ function Upload({ cv }) {
         <Button press={choose} light={!!file} disabled={busy}>
           {file ? 'Choose another file' : 'Choose file'}
         </Button>
+        {busy && (
+          <ActivityIndicator
+            color={green}
+            accessibilityLabel="Processing document"
+          />
+        )}
         <ErrorText value={error} />
         {!!file && !report && (
           <Button press={analyze} disabled={busy}>
-            {busy ? 'Processing…' : cv ? 'Analyse' : 'Read notice'}
+            {busy
+              ? 'Processing…'
+              : error
+                ? 'Retry'
+                : cv
+                  ? 'Analyse'
+                  : 'Read notice'}
           </Button>
         )}
       </View>

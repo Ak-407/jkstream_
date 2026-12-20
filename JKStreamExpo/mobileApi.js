@@ -71,14 +71,108 @@ function publish(state, fields) {
     state.csrf_token,
   );
 }
-function upload(asset, cv) {
-  const body = new FormData();
-  body.append(cv ? 'resume' : 'file', {
-    uri: asset.uri,
-    name: asset.name,
-    type: asset.mimeType || 'application/octet-stream',
-  });
-  return call(cv ? base + '/resume' : '/ocrchatmodel', body);
+const resumeTypes = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  txt: 'text/plain',
+};
+function readableUpload(status, body, cv) {
+  if (status === 413) throw Error('Choose a smaller file (under 4 MB).');
+  if (status === 408 || status === 504)
+    throw Error('Analysis timed out. Please retry.');
+  if (status === 429)
+    throw Error('The service is busy. Wait a moment and retry.');
+  if (status >= 500)
+    throw Error(
+      'JK Stream could not process the document. Please retry in a moment.',
+    );
+  let report;
+  try {
+    report = JSON.parse(body);
+  } catch {
+    throw Error('Unexpected reply from JK Stream. Please retry.');
+  }
+  if (status < 200 || status >= 300 || report?.error)
+    throw Error(report?.error || 'Choose a supported document and try again.');
+  if (
+    cv
+      ? !Number.isFinite(report?.score) ||
+        !['skills', 'experience', 'matches'].every((k) =>
+          Array.isArray(report[k]),
+        )
+      : typeof report?.text !== 'string'
+  )
+    throw Error('JK Stream returned an incomplete report. Please retry.');
+  return report;
+}
+// Use Expo's native multipart sender. The React Native fetch bridge can reject
+// picker file parts on Android before any HTTP request reaches the server.
+async function upload(asset, cv, fs = require('expo-file-system')) {
+  const { File, Paths, UploadType } = fs;
+  let file, temporary;
+  const unavailable =
+    'This file is no longer readable. Please choose it again.';
+  try {
+    file = new File(asset.uri);
+  } catch {
+    throw Error(unavailable);
+  }
+  if (!file.exists) throw Error(unavailable);
+  if (!file.size) throw Error('This file is empty. Choose another file.');
+  if (file.size > 4000000) throw Error('Choose a smaller file (under 4 MB).');
+  const extension = /\.([a-z0-9]+)$/i.exec(asset.name || '')?.[1].toLowerCase();
+  const type =
+    Object.keys(resumeTypes).find((k) => k === extension) ||
+    Object.keys(resumeTypes).find((k) => resumeTypes[k] === asset.mimeType);
+  if (cv && !type) throw Error('Please choose a PDF, DOCX or TXT file.');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 65000);
+  let response;
+  try {
+    // Some providers return an extensionless cache file. Keep the format in
+    // the multipart filename without renaming the user's original document.
+    if (type && !file.name.toLowerCase().endsWith('.' + type)) {
+      temporary = new File(
+        Paths.cache,
+        'jk-upload-' +
+          Date.now() +
+          '-' +
+          Math.random().toString(36).slice(2) +
+          '.' +
+          type,
+      );
+      await file.copy(temporary);
+      file = temporary;
+    }
+    response = await file.upload(
+      origin + (cv ? base + '/resume' : '/ocrchatmodel'),
+      {
+        uploadType: UploadType.MULTIPART,
+        httpMethod: 'POST',
+        fieldName: cv ? 'resume' : 'file',
+        mimeType:
+          resumeTypes[type] || asset.mimeType || 'application/octet-stream',
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      },
+    );
+  } catch (e) {
+    if (controller.signal.aborted || /timeout|timed out/i.test(e.message))
+      throw Error('Analysis timed out. Please retry.');
+    if (
+      /no such file|not found|read file|permission|accessible|file does not exist/i.test(
+        e.message,
+      )
+    )
+      throw Error(unavailable);
+    throw Error('Upload failed. Tap retry or choose a local copy of the file.');
+  } finally {
+    clearTimeout(timer);
+    try {
+      if (temporary?.exists) temporary.delete();
+    } catch {}
+  }
+  return readableUpload(response.status, response.body, cv);
 }
 function localId(url) {
   if (typeof url !== 'string' || !url.startsWith(origin + '/job-posting?'))

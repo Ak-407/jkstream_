@@ -10,6 +10,8 @@ import {
   Pressable,
   StyleSheet,
   Alert,
+  Modal,
+  Keyboard,
   Share,
   Platform,
   KeyboardAvoidingView,
@@ -33,7 +35,7 @@ const tabs = {
   Jobs: 'briefcase',
   Updates: 'notifications',
   Saved: 'bookmark',
-  Practice: 'school',
+  Chat: 'chatbubbles',
   More: 'grid',
 };
 const feeds = [
@@ -119,7 +121,83 @@ function Button({ label, onPress, active = false, style }) {
     </Pressable>
   );
 }
+function NewsCard({ item: x, saved, toggle, showLink }) {
+  const images = [...new Set([x.thumb, x.photo].filter(Boolean))];
+  const [attempt, retry] = useState(0);
+  const [loaded, ready] = useState(false);
+  const source = images[attempt];
+  return (
+    <View style={s.story}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={x.title}
+        style={s.storyRow}
+        onPress={() => showLink(x.url)}
+      >
+        <View style={s.thumbnail}>
+          {!loaded && <Icon name="newspaper-outline" size={32} />}
+          {!!source && (
+            <Image
+              style={StyleSheet.absoluteFill}
+              resizeMode="cover"
+              source={{ uri: source }}
+              onLoad={() => ready(true)}
+              onError={() => {
+                ready(false);
+                retry(attempt + 1);
+              }}
+            />
+          )}
+        </View>
+        <View style={[s.flex, { gap: 5 }]}>
+          <Text style={s.badge} numberOfLines={1}>
+            {x.org}
+          </Text>
+          <Text style={s.title} numberOfLines={4}>
+            {x.title}
+          </Text>
+          {!!x.date && (
+            <Text style={s.small} numberOfLines={1}>
+              {x.date}
+            </Text>
+          )}
+        </View>
+      </Pressable>
+      <View style={[s.row, s.storyActions]}>
+        <Pressable hitSlop={6} style={s.flex} onPress={() => showLink(x.url)}>
+          <Text style={[s.bold, { color: green }]}>Details ›</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Share"
+          style={s.storyButton}
+          onPress={() => Share.share({ message: x.title + '\n' + x.url })}
+        >
+          <Icon name="share-outline" />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={saved ? 'Remove bookmark' : 'Save listing'}
+          style={s.storyButton}
+          onPress={() => toggle(x)}
+        >
+          <Icon name={saved ? 'bookmark' : 'bookmark-outline'} />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
 function Card({ item: x, saved, toggle, showLink }) {
+  if (x.tag === 'News')
+    return (
+      <NewsCard
+        key={[x.url, x.photo, x.thumb].join('|')}
+        item={x}
+        saved={saved}
+        toggle={toggle}
+        showLink={showLink}
+      />
+    );
   const soon = x.end && x.end <= today() + 6 * day;
   return (
     <View style={s.card}>
@@ -289,119 +367,225 @@ function Practice() {
     </ScrollView>
   );
 }
-function More({ openScreen, username, showLink }) {
-  const [links, setLinks] = useState([]);
-  const [question, setQuestion] = useState(''),
-    [messages, setMessages] = useState([]),
-    [busy, setBusy] = useState(false);
-  async function ask() {
-    const prompt = question.trim();
-    if (!prompt || busy) return;
-    setBusy(true);
+function Chat({ showLink, messages, setMessages, pending, setPending }) {
+  const [question, setQuestion] = useState('');
+  const scroll = useRef(null);
+  async function ask(value) {
+    const prompt = value.trim();
+    if (!prompt || pending) return;
+    Keyboard.dismiss();
+    setPending(prompt);
+    setQuestion('');
     try {
       const data = await request('/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: prompt, history: messages.slice(-6) }),
+        body: JSON.stringify({
+          message: prompt,
+          history: messages
+            .slice(-6)
+            .map(({ role, content }) => ({ role, content })),
+        }),
       });
       if (!data.response) throw Error();
-      setLinks(
-        (data.boards || [])
-          .flatMap((board) => board.items || [])
-          .filter((x) => api.publicUrl(x.link)),
-      );
+      const links = (data.boards || [])
+        .flatMap((b) => (b.items || []).map((x) => ({ ...x, board: b.name })))
+        .filter((x) => api.publicUrl(x.link));
+      const content = links.length
+        ? 'Here are the latest notices. Tap a title to read it here.'
+        : data.response;
       setMessages([
         ...messages,
         { role: 'user', content: prompt },
-        { role: 'assistant', content: data.response },
+        { role: 'assistant', content, links },
       ]);
-      setQuestion('');
     } catch {
-      Alert.alert('StreamChat unavailable', 'Please try again later.');
+      setQuestion(prompt);
+      Alert.alert(
+        'StreamChat unavailable',
+        'Please try sending your question again.',
+      );
     } finally {
-      setBusy(false);
+      setPending('');
     }
   }
   return (
     <KeyboardAvoidingView
-      style={s.flex}
+      style={[s.flex, { backgroundColor: '#f5f9f6' }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={s.list}
-      >
-        <Text style={s.heading}>StreamChat</Text>
-        <View style={s.card}>
-          <TextInput
-            multiline
-            style={s.input}
-            value={question}
-            onChangeText={setQuestion}
-            placeholderTextColor={muted}
-            placeholder="Ask about jobs or exams…"
-            maxLength={3000}
-          />
-          <Button
-            active
-            label={busy ? 'Asking…' : 'Send question'}
-            onPress={ask}
-          />
+      <View style={[s.row, s.chatHead]}>
+        <View style={s.square}>
+          <Icon name="chatbubbles-outline" />
+        </View>
+        <View style={s.flex}>
+          <Text style={s.heading}>StreamChat</Text>
+          <Text style={s.small}>Jobs, exams and notifications</Text>
         </View>
         {messages.length > 0 && (
-          <View style={s.card}>
-            <Text style={s.title}>{messages[messages.length - 2].content}</Text>
-            <Text selectable style={s.body}>
-              {messages[messages.length - 1].content}
-            </Text>
-            {links.map((x) => (
-              <Button
-                key={x.link}
-                label={x.title}
-                onPress={() => showLink(x.link)}
-              />
-            ))}
-            <Button
-              label="Clear chat"
-              onPress={() => {
-                setMessages([]);
-                setLinks([]);
-              }}
-            />
-          </View>
-        )}
-        <Text style={s.title}>Career tools</Text>
-        {[
-          [
-            username ? 'Account · ' + username : 'Sign in or register',
-            'person-outline',
-            'account',
-          ],
-          ['Resume analysis', 'document-text-outline', 'resume'],
-          ['Post a local job', 'add-circle-outline', 'post'],
-          ['Browse by district', 'location-outline', 'district'],
-          ['Upload an exam notice', 'cloud-upload-outline', 'notice'],
-          ['News & resources', 'globe-outline', 'news'],
-        ].map(([label, sym, name]) => (
           <Pressable
-            key={name}
-            style={[s.card, s.row]}
-            onPress={() => openScreen(name)}
+            disabled={!!pending}
+            accessibilityLabel="Clear chat"
+            hitSlop={10}
+            onPress={() => setMessages([])}
           >
-            <Icon name={sym} />
-            <Text style={[s.title, s.flex]}>{label}</Text>
-            <Icon name="chevron-forward" size={17} />
+            <Icon name="trash-outline" />
           </Pressable>
+        )}
+      </View>
+      <ScrollView
+        ref={scroll}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={s.list}
+        onContentSizeChange={() =>
+          scroll.current?.scrollToEnd({ animated: true })
+        }
+      >
+        {!messages.length && !pending && (
+          <>
+            <View style={s.welcome}>
+              <View style={s.chatMark}>
+                <Icon name="chatbubble-ellipses" size={30} color="white" />
+              </View>
+              <Text style={[s.heading, { color: 'white' }]}>
+                What can I help you find?
+              </Text>
+              <Text style={[s.body, { color: '#d1f5e5' }]}>
+                Ask about a vacancy or choose an exam board to see its latest
+                notices.
+              </Text>
+            </View>
+            <Text style={[s.badge, { marginTop: 6 }]}>Quick questions</Text>
+            {[
+              'Latest JKSSB notices',
+              'Latest JKPSC notices',
+              'How do I prepare for an interview?',
+            ].map((q) => (
+              <Pressable
+                key={q}
+                accessibilityRole="button"
+                onPress={() => ask(q)}
+                style={[s.card, s.row]}
+              >
+                <Text style={[s.bold, s.flex]}>{q}</Text>
+                <Icon name="arrow-up-outline" size={18} />
+              </Pressable>
+            ))}
+          </>
+        )}
+        {messages.map((msg, i) => (
+          <View
+            key={i}
+            style={[
+              s.bubble,
+              msg.role === 'user' ? s.userBubble : s.replyBubble,
+            ]}
+          >
+            <Text
+              selectable
+              style={[s.body, msg.role === 'user' && { color: 'white' }]}
+            >
+              {msg.content}
+            </Text>
+            {msg.links?.map((item, index) => (
+              <Pressable
+                key={index}
+                style={s.notice}
+                accessibilityRole="button"
+                onPress={() => showLink(item.link)}
+              >
+                <Text style={s.badge}>
+                  {[item.board, item.date].filter(Boolean).join(' · ')}
+                </Text>
+                <Text style={s.bold}>{item.title} ›</Text>
+              </Pressable>
+            ))}
+          </View>
         ))}
+        {!!pending && (
+          <>
+            <View style={[s.bubble, s.userBubble]}>
+              <Text style={[s.body, { color: 'white' }]}>{pending}</Text>
+            </View>
+            <View style={s.row}>
+              <ActivityIndicator color={green} />
+              <Text style={s.small}>Checking your question…</Text>
+            </View>
+          </>
+        )}
       </ScrollView>
+      <View style={[s.row, s.composer]}>
+        <TextInput
+          style={[s.input, s.flex, { maxHeight: 120 }]}
+          multiline
+          maxLength={3000}
+          editable={!pending}
+          value={question}
+          onChangeText={setQuestion}
+          placeholder="Ask about jobs or exams…"
+          placeholderTextColor={muted}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Send question"
+          disabled={!question.trim() || !!pending}
+          style={[
+            s.square,
+            { backgroundColor: question.trim() && !pending ? green : mint },
+          ]}
+          onPress={() => ask(question)}
+        >
+          <Icon
+            name="arrow-up"
+            color={question.trim() && !pending ? 'white' : green}
+          />
+        </Pressable>
+      </View>
     </KeyboardAvoidingView>
   );
 }
+function More({ openScreen, username }) {
+  const tools = [
+    [
+      username ? 'Account · ' + username : 'Sign in or register',
+      'person-outline',
+      'account',
+    ],
+    ['Mock tests', 'school-outline', 'practice'],
+    ['Resume analysis', 'document-text-outline', 'resume'],
+    ['News & resources', 'newspaper-outline', 'news'],
+    ['Post a local job', 'add-circle-outline', 'post'],
+    ['Browse by district', 'location-outline', 'district'],
+    ['Upload an exam notice', 'cloud-upload-outline', 'notice'],
+  ];
+  return (
+    <ScrollView contentContainerStyle={s.list}>
+      <Text style={s.heading}>Career tools</Text>
+      {tools.map(([label, icon, name]) => (
+        <Pressable
+          accessibilityRole="button"
+          key={name}
+          onPress={() => openScreen(name)}
+          style={[s.card, s.row, { paddingVertical: 12 }]}
+        >
+          <View style={s.square}>
+            <Icon name={icon} />
+          </View>
+          <Text style={[s.title, s.flex]}>{label}</Text>
+          <Icon name="chevron-forward" size={17} />
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
 function Main() {
+  const [messages, setMessages] = useState([]);
+  const [pending, setPending] = useState('');
   const [route, navigate] = useState(null),
     [username, setUsername] = useState(null);
   function openScreen(name) {
     if (name === 'news') {
+      list.current?.scrollToOffset({ offset: 0, animated: false });
       setQuery('');
       setTab('Updates');
       setCategory('news');
@@ -448,7 +632,15 @@ function Main() {
     if (loading.current) return;
     loading.current = true;
     setBusy(true);
-    const result = await Promise.allSettled(feeds.map(feed)),
+    const result = await Promise.allSettled(
+        feeds.map(async (key) => {
+          const batch = await feed(key);
+          if (['news', 'news2', 'gknews'].includes(key) && batch.length) {
+            setData((prev) => ({ ...prev, [key]: batch }));
+          }
+          return batch;
+        }),
+      ),
       next = read('feeds', {});
     let errors = 0;
     result.forEach((x, i) => {
@@ -501,24 +693,66 @@ function Main() {
   return (
     <SafeAreaView style={s.screen}>
       <StatusBar style="dark" />
-      {route && (
-        <Screen
-          key={route.name}
-          route={route}
-          close={() => navigate(null)}
-          onAccount={setUsername}
-          onPosted={published}
-          onDistrict={chooseDistrict}
-        />
+      {route?.name === 'practice' ? (
+        <Modal
+          animationType="slide"
+          visible
+          onRequestClose={() => navigate(null)}
+        >
+          <SafeAreaView style={s.screen}>
+            <Pressable
+              accessibilityLabel="Back to career tools"
+              style={[s.row, s.chatHead]}
+              onPress={() => navigate(null)}
+            >
+              <Icon name="chevron-back" />
+              <Text style={[s.bold, { color: green }]}>Career tools</Text>
+            </Pressable>
+            <Practice />
+          </SafeAreaView>
+        </Modal>
+      ) : (
+        route && (
+          <Screen
+            key={route.name}
+            route={route}
+            close={() => navigate(null)}
+            onAccount={setUsername}
+            onPosted={published}
+            onDistrict={chooseDistrict}
+          />
+        )
       )}
       <View style={[s.row, s.header]}>
         <Image
           source={require('./assets/logo.png')}
           style={{ width: 40, height: 40 }}
         />
-        <Text style={[s.heading, s.flex]}>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[s.heading, s.flex]}
+        >
           JK <Text style={{ color: green }}>Stream</Text>
         </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open news"
+          onPress={() => openScreen('news')}
+          style={[
+            s.row,
+            {
+              backgroundColor: mint,
+              borderRadius: 14,
+              paddingHorizontal: 10,
+              paddingVertical: 9,
+              gap: 5,
+            },
+          ]}
+        >
+          <Icon name="newspaper-outline" size={16} />
+          <Text style={s.badge}>News</Text>
+        </Pressable>
         <Pressable
           accessibilityLabel="Refresh feeds"
           hitSlop={8}
@@ -543,14 +777,16 @@ function Main() {
         </Pressable>
       </View>
       <View style={s.flex}>
-        {tab === 'Practice' ? (
-          <Practice />
-        ) : tab === 'More' ? (
-          <More
-            openScreen={openScreen}
-            username={username}
+        {tab === 'Chat' ? (
+          <Chat
             showLink={showLink}
+            messages={messages}
+            setMessages={setMessages}
+            pending={pending}
+            setPending={setPending}
           />
+        ) : tab === 'More' ? (
+          <More openScreen={openScreen} username={username} />
         ) : (
           <FlatList
             key={tab}
@@ -586,7 +822,11 @@ function Main() {
                   </ImageBackground>
                 ) : (
                   <Text style={s.heading}>
-                    {tab === 'Updates' ? 'Job updates' : 'Saved on this device'}
+                    {tab === 'Updates'
+                      ? category === 'news'
+                        ? 'News & resources'
+                        : 'Job updates'
+                      : 'Saved on this device'}
                   </Text>
                 )}
                 <View style={[s.row, s.search]}>
@@ -645,15 +885,13 @@ function Main() {
                     onPress={() => openScreen('post')}
                   />
                 )}
-                {tab === 'Updates' && (
+                {tab === 'Updates' && category !== 'news' && (
                   <Text style={s.title}>
                     {['jkssb', 'jkpsc'].includes(category)
                       ? category.toUpperCase()
-                      : category === 'news'
-                        ? 'News & resources'
-                        : ['regional', 'new', 'trending'].includes(category)
-                          ? 'Jammu & Kashmir'
-                          : 'All India'}
+                      : ['regional', 'new', 'trending'].includes(category)
+                        ? 'Jammu & Kashmir'
+                        : 'All India'}
                   </Text>
                 )}
                 {!!warning && <Text style={s.small}>{warning}</Text>}
@@ -723,12 +961,98 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#fff' },
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+  story: {
+    borderWidth: 1,
+    borderColor: line,
+    borderRadius: 18,
+    backgroundColor: 'white',
+    overflow: 'hidden',
+  },
+  storyRow: {
+    flexDirection: 'row',
+    padding: 13,
+    gap: 14,
+    alignItems: 'center',
+  },
+  storyActions: {
+    borderTopWidth: 1,
+    borderColor: line,
+    paddingHorizontal: 14,
+    paddingVertical: 2,
+    gap: 6,
+  },
+  storyButton: {
+    width: 42,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thumbnail: {
+    width: '32%',
+    aspectRatio: 1,
+    backgroundColor: mint,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderRadius: 12,
+  },
+  chatHead: {
+    paddingHorizontal: 18,
+    paddingVertical: 13,
+    borderBottomWidth: 1,
+    borderColor: line,
+    backgroundColor: 'white',
+  },
+  chatMark: {
+    backgroundColor: '#ffffff25',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 50,
+    height: 50,
+    borderRadius: 16,
+  },
+  welcome: {
+    gap: 12,
+    padding: 22,
+    borderRadius: 22,
+    backgroundColor: '#06543f',
+  },
+  composer: {
+    backgroundColor: 'white',
+    marginHorizontal: 14,
+    marginBottom: 10,
+    padding: 8,
+    paddingLeft: 13,
+    borderRadius: 20,
+    borderColor: line,
+    borderWidth: 1,
+  },
+  bubble: { padding: 15, gap: 10, maxWidth: '92%', borderRadius: 18 },
+  userBubble: {
+    alignSelf: 'flex-end',
+    backgroundColor: green,
+    borderBottomRightRadius: 4,
+  },
+  replyBubble: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'white',
+    borderWidth: 1,
+    borderColor: line,
+    borderBottomLeftRadius: 4,
+  },
+  notice: {
+    gap: 4,
+    borderTopWidth: 1,
+    borderColor: line,
+    paddingTop: 12,
+    paddingBottom: 5,
+  },
   header: {
     paddingHorizontal: 17,
     paddingVertical: 9,
     borderBottomWidth: 1,
     borderColor: line,
-    gap: 14,
+    gap: 10,
   },
   list: {
     padding: 16,

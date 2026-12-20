@@ -9,6 +9,86 @@ const trusted = (url) =>
   /^https:\/\/(?:[a-z0-9-]+\.)*(jkalerts\.com|freejobalert\.com|jkadworld\.com|jkssb\.nic\.in|jkpsc\.nic\.in|jkstream\.vercel\.app)\//i.test(
     url,
   );
+// Job sources stay allowlisted. News also carries syndicated articles from
+// publishers outside that list. Only accept public, HTTPS article links.
+function newsUrl(value) {
+  if (typeof value !== 'string' || !/^(?:https?:)?\/\//i.test(value)) return '';
+  try {
+    const u = new URL(value.replace(/^(?:http:)?\/\//i, 'https://'));
+    if (
+      u.protocol !== 'https:' ||
+      u.username ||
+      u.password ||
+      u.port ||
+      !/^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(u.hostname) ||
+      /\.(?:local|internal|localhost|home|lan|invalid)$/i.test(u.hostname)
+    )
+      return '';
+    return u.href;
+  } catch {
+    return '';
+  }
+}
+
+function storyPhoto(value) {
+  if (!value || typeof value !== 'string') return '';
+  const url = newsUrl(
+    value.startsWith('/static/feed-thumbs/') ? origin + value : value,
+  );
+  if (!url) return '';
+  const { hostname, pathname } = new URL(url);
+  if (
+    !/(^|\.)(jkadworld\.com|jkalerts\.com|bing\.com|wp\.com)$/i.test(
+      hostname,
+    ) &&
+    !url.startsWith(origin + '/static/feed-thumbs/')
+  )
+    return '';
+  return /(?:spacer|blank|placeholder|transparent)\.(?:gif|png|webp)$/i.test(
+    pathname,
+  )
+    ? ''
+    : url;
+}
+function newsRows(data) {
+  const streams = ['news2', 'news', 'gknews'].map((key) => data[key] || []);
+  const unique = new Map();
+  // Interleave the three sections so no publisher is buried at the end.
+  for (let i = 0; i < Math.max(...streams.map((x) => x.length)); i++) {
+    for (const source of streams) {
+      const item = source[i];
+      if (!item) continue;
+      const url = [item.read_more_url, item.link, item.gklink_url]
+        .map(newsUrl)
+        .find(Boolean);
+      const title = (item.title || item.gktitle || '').trim();
+      if (!url || !title || url.startsWith(origin + '/')) continue;
+      const org = new URL(url).hostname.replace(/^www\./, '');
+      const photo = storyPhoto(item.image_url) || storyPhoto(item.gkimage_url);
+      const thumb = storyPhoto(item.thumbnail);
+      const current = unique.get(url);
+      if (current) {
+        current.photo ||= photo;
+        current.thumb ||= thumb;
+        continue;
+      }
+      unique.set(url, {
+        title,
+        url,
+        photo,
+        thumb,
+        org,
+        tag: 'News',
+        date: item.date || item.time,
+        desc: (item.desc || item.gkdescription || item.content || '')
+          .replace(/(?:read more|continue reading)\s*$/i, '')
+          .trim()
+          .slice(0, 200),
+      });
+    }
+  }
+  return [...unique.values()];
+}
 function getRows(data, category) {
   if (['All jobs', 'Local', 'Government', 'Closing soon'].includes(category)) {
     const local = (data['community-jobs'] || []).map((j) => ({
@@ -43,18 +123,7 @@ function getRows(data, category) {
       return govt.filter((j) => j.end).sort((a, b) => a.end - b.end);
     return [...local, ...govt];
   }
-  if (category === 'news') {
-    const rows = ['news2', 'news', 'gknews'].flatMap((key) =>
-      (data[key] || []).map((j) => ({
-        title: j.title || j.gktitle,
-        url: j.read_more_url || j.link || j.gklink_url,
-        tag: 'News',
-        date: j.date || j.time,
-        org: key === 'gknews' ? 'JKAdworld' : 'JK Stream',
-      })),
-    );
-    return [...new Map(rows.map((x) => [x.url, x])).values()];
-  }
+  if (category === 'news') return newsRows(data);
   const board = ['jkssb', 'jkpsc'].includes(category);
   return (data[board ? category : 'jobupdates'] || [])
     .filter((j) => board || j.group === category)
@@ -73,7 +142,7 @@ function getRows(data, category) {
 function filter(rows, q) {
   return rows.filter(
     (j) =>
-      trusted(j.url) &&
+      (j.tag === 'News' ? !!newsUrl(j.url) : trusted(j.url)) &&
       q
         .trim()
         .toLowerCase()

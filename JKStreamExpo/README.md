@@ -16,7 +16,7 @@ Use the iPhone Camera or Expo Go on Android to scan the terminal QR. Keep the co
 
 ## Standalone installations
 
-Android preview APKs contain the JavaScript bundle. They do not require Expo Go. Install on an ARM phone. Test builds use a development key. Back up your own release signing key for distribution. The application ID is in.jkstream.expoapp so the old web wrapper can coexist.
+Android preview APKs contain the JavaScript bundle. They do not require Expo Go. The 1.3.0 preview includes ARM and x86-64 builds. Test builds use a development key. Back up your own release signing key for distribution. The application ID is in.jkstream.expoapp so the old web wrapper can coexist.
 
 For your own builds from this directory with an Expo account:
 
@@ -30,6 +30,12 @@ For an iPhone internal build, use an Apple Developer team, register the iPhone u
     npx eas-cli@latest device:create
     npx eas-cli@latest build -p ios --profile preview
 
+## Changes in 1.3.0
+
+Tap Chat, the fourth tab, for StreamChat. Use the JKSSB and JKPSC shortcuts or type a question. More → Mock tests opens the practice sets. News is available in the header, Updates and More. Articles show available publisher photos. Saved articles retain their thumbnail links.
+
+Go to More → Resume analysis. Select a local PDF with selectable text, DOCX or TXT and tap Analyse. The native Expo uploader sends the document to JK Stream for processing. Internet access is required. If the service returns an error, you can retry without choosing the file again.
+
 ## What stays in the app
 
 Use the person icon at the top of the Jobs screen or open More → Account. Sign in with your existing JK Stream username or email and password, or create an account. Return to the same screen to sign out. The app checks the session after both actions. Website sessions and the previous browser login do not automatically sign in this app.
@@ -42,6 +48,6 @@ External HTTPS recruitment pages open inside the app with a visible hostname, Ba
 
 Run npm ci with installation scripts enabled. The postinstall script bundles local PDF.js modules into reader.generated.js. Run npm test for feed, navigation and session checks. For an existing native Android or iOS project, regenerate native files after installing dependencies.
 
-App.js contains navigation, feeds and quizzes. screens.js contains the account and tool screens. mobileApi.js uses the JSON endpoints on https://jkstream.vercel.app with HTTP-only session cookies and form tokens. The matching server changes are in https://github.com/Ak-407/jkstream_/commit/c267e2d4e1e25acd40cd621f5f7c32d364e04eaf.
+App.js contains navigation, feeds and quizzes. screens.js contains the account and tool screens. mobileApi.js uses the JSON endpoints on https://jkstream.vercel.app with HTTP-only session cookies and form tokens. The server source is on the main branch of https://github.com/Ak-407/jkstream_.
 
 Bookmarks and the last feed cache stay on the device. The feeds refresh every five minutes while active. The practice questions in exams.json are a snapshot. Review time-sensitive items before release. This is a test build. Use your own private release key for store distribution.
