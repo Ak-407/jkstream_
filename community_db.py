@@ -44,6 +44,7 @@ class Job(db.Model):
     functional_area = db.Column(db.String(100), nullable=False)
     detail = db.Column(db.Text, nullable=False)
     skills = db.Column(db.Text, nullable=False)
+    listing_order = db.relationship("ListingOrder", uselist=False, back_populates="job")
 
 
 class ListingOrder(db.Model):
@@ -62,7 +63,7 @@ class ListingOrder(db.Model):
     job_id = db.Column(db.Integer, db.ForeignKey('job.id'), unique=True)
     published_at = db.Column(db.BigInteger)
     featured_until = db.Column(db.BigInteger, index=True)
-    job = db.relationship(Job, backref=db.backref('listing_order', uselist=False))
+    job = db.relationship(Job, back_populates='listing_order')
 
 
 class Visitor(db.Model):

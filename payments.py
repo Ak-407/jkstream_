@@ -11,6 +11,7 @@ import requests
 from flask import abort, current_app, jsonify, render_template, request
 from flask_login import current_user, login_required
 from sqlalchemy import or_, select, update
+from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 
 from community_db import Job, ListingOrder, db, ensure_schema
@@ -37,6 +38,10 @@ def init_payments(app, valid_form):
     for key in ('RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET'):
         app.config[key] = os.getenv(key, '').strip()
     app.config['PAYMENT_ENV'] = os.getenv('VERCEL_ENV') or ('production' if os.getenv('VERCEL') else 'local')
+    # Only the dedicated Neon preview role exists exclusively on the isolated preview branch.
+    if (app.config['PAYMENT_ENV'] == 'preview'
+            and make_url(app.config['SQLALCHEMY_DATABASE_URI']).username == 'jkjobs_preview'):
+        app.config['PAYMENT_ENV'] = 'isolated_preview'
     app.add_url_rule('/payments/postings/<ref>', 'posting_checkout', login_required(checkout))
     app.add_url_rule('/payments/razorpay/webhook', 'razorpay_webhook', webhook, methods=['POST'])
 
@@ -71,9 +76,10 @@ def key_id():
 def enabled(order=None):
     config = current_app.config
     # A preview may share production data. Never let a sandbox payment publish there.
-    mode = {'local': 'test', 'production': 'live'}.get(config['PAYMENT_ENV'])
+    mode = {'local': 'test', 'isolated_preview': 'test', 'production': 'live'}.get(config['PAYMENT_ENV'])
     return bool(mode and re.fullmatch('rzp_' + mode + r'_[a-zA-Z0-9]+', key_id())
-                and config['RAZORPAY_KEY_SECRET'] and config['RAZORPAY_WEBHOOK_SECRET']
+                and config['RAZORPAY_KEY_SECRET']
+                and (config['RAZORPAY_WEBHOOK_SECRET'] or config['PAYMENT_ENV'] == 'isolated_preview')
                 and config['COMMUNITY_ENABLED']
                 and (order is None or not order.gateway_key or order.gateway_key == key_id()))
 
@@ -260,7 +266,7 @@ def publish(order, payment_id):
 
 
 def webhook():
-    if not enabled():
+    if not enabled() or not current_app.config['RAZORPAY_WEBHOOK_SECRET']:
         return '', 503
     request.max_content_length = 256 * 1024
     raw = request.get_data()

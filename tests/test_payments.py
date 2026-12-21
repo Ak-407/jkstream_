@@ -2,6 +2,9 @@
 import hashlib
 import hmac
 import json
+import subprocess
+import sys
+from pathlib import Path
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
@@ -73,10 +76,32 @@ class ListingPayments(CommunityFixture, unittest.TestCase):
             remote.assert_not_called()
         self.assertEqual(self.feed(), [])
 
+    def test_public_board_can_be_the_first_request_on_a_cold_worker(self):
+        code = """
+import os
+os.environ.update(DATABASE_URL='sqlite:///:memory:', SECRET_KEY='local-only')
+from community import init_community
+from flask import Flask
+app = Flask('community')
+app.testing = True
+init_community(app)
+with app.test_client() as client:
+    assert client.get('/api/community-jobs').json['items'] == []
+    assert client.get('/job-posting').status_code == 200
+"""
+        subprocess.run([sys.executable, '-c', code], check=True, cwd=Path(__file__).resolve().parents[1])
+
+    def test_isolated_preview_test_checkout_uses_the_api_even_without_webhooks(self):
+        self.app.config.update(PAYMENT_ENV='isolated_preview', RAZORPAY_WEBHOOK_SECRET='')
+        self.start()
+        self.assertEqual(self.hook().status_code, 503)
+        with patch('payments.gateway', return_value=self.payment):
+            self.assertEqual(self.call('verify', **self.receipt).json['state'], 'published')
+
     def test_test_mode_and_live_credentials_are_separated(self):
         with self.app.app_context():
             for env, key, allowed in [('production','rzp_test_fake',False),
-                                      ('preview','rzp_test_fake',False), ('local','rzp_live_fake',False),
+                                      ('preview','rzp_test_fake',False), ('isolated_preview','rzp_live_fake',False), ('local','rzp_live_fake',False),
                                       ('preview','rzp_live_fake',False), ('production','rzp_live_fake',True)]:
                 self.app.config.update(PAYMENT_ENV=env, RAZORPAY_KEY_ID=key)
                 self.assertEqual(payments.enabled(), allowed)
