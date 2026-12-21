@@ -8,11 +8,22 @@
 {% block content %}
 <div class="wrap posting">
   <a class="board-back" href="/#local">← Local jobs</a>
+  {% if posting.recent %}
+  <details class="post-history">
+    <summary>My postings <small>View recent jobs or resume a draft</small></summary>
+    {% for item in posting.recent %}
+      <a href="{{ url_for('posting_checkout', ref=item.ref) }}">
+        <span><b>{{ item.title }}</b><small>{{ item.location }} · {{ item.name }} · ₹{{ item.price }}</small></span>
+        <strong>{{ 'Published' if item.id else 'Resume draft' }} {{ icon('right',16) }}</strong>
+      </a>
+    {% endfor %}
+  </details>
+  {% endif %}
   <div class="posting-layout">
     <aside class="post-guide">
       <span class="eyebrow">{{ icon('briefcase',17) }} For employers</span>
       <h1>Post a job</h1>
-      <p>Help people in your area find your opening.</p>
+      <p>Reach candidates in your district. They can browse and apply for free.</p>
       <ol>{% for step in ['Job details','Requirements','Review'] %}<li><span>{{ loop.index }}</span>{{ step }}</li>{% endfor %}</ol>
       <div class="sample-job">
         <small>Listing preview</small>
@@ -28,7 +39,8 @@
       <input type="hidden" name="submission_id" value="{{ submission_id }}">
       <fieldset>
         <legend tabindex="-1">Tell us about the role</legend>
-        <p>All fields are required. You can review the listing before it goes live.</p>
+        <p>{% for p in posting.plans %}<b>{{ p.name }} ₹{{ p.price }}</b>{{ ' · ' if not loop.last }}{% endfor %} per job.<br>
+          {% if posting.available %}Choose your plan after reviewing the job.{% else %}Checkout is temporarily closed. You can save a private draft.{% endif %}</p>
         <div class="job-fields">
           {{ field('title','Job title',100,'Staff nurse') }}
           {{ field('occupation','Occupation',100,'Nursing') }}
@@ -61,15 +73,28 @@
           </div>
         </div>
       </fieldset>
-      <fieldset hidden>
+      <fieldset>
         <legend tabindex="-1">Review your listing</legend>
         <p>These details will be public. Check the location, pay and application instructions.</p>
         <dl id="review"></dl>
+        <h2 class="plan-heading" id="plan-title">Choose a listing plan</h2>
+        <div class="plan-options" role="radiogroup" aria-labelledby="plan-title">
+          {% for p in posting.plans %}
+          <label class="plan-option">
+            <span><input type="radio" name="plan" value="{{ p.code }}" {% if request.form.get('plan','standard') == p.code %}checked{% endif %} required>
+              {{ p.name }}{% if p.code=='featured' %}<span class="plan-star">★</span>{% endif %}
+            </span>
+            <strong>₹{{ p.price }}</strong>
+            <small>{{ p.summary }}</small>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="payment-note">{{ icon('shield',19) }}<span>{% if not posting.available %}Your job stays private until checkout reopens and you complete payment.{% elif posting.test %}Test mode · No real payment.{% else %}One payment per job through Razorpay. No recurring fees.{% endif %}</span></div>
       </fieldset>
       <div class="publish-controls">
         <button type="button" id="previous" hidden>← Back</button>
         <button type="button" class="primary-action" id="continue" hidden>Continue {{ icon('arrow',17) }}</button>
-        <button type="submit" class="primary-action" id="publish">Publish job {{ icon('send',17) }}</button>
+        <button type="submit" class="primary-action" id="publish">{{ 'Continue to payment' if posting.available else 'Save private draft' }} {{ icon('arrow',17) }}</button>
       </div>
     </form>
   </div>

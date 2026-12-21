@@ -15,11 +15,13 @@ from flask import (current_app, jsonify, make_response, redirect, render_templat
 from flask_login import LoginManager, current_user, login_required, login_user, logout_user
 from itsdangerous import BadData, URLSafeTimedSerializer
 from joserfc.errors import JoseError
-from sqlalchemy import func, select
+from sqlalchemy import case, func, or_, select
+from sqlalchemy.orm import contains_eager
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from community_db import Job, Signup, User, account_by_identity, community_counts, db, ensure_schema
+import payments
+from community_db import Job, ListingOrder, Signup, User, account_by_identity, community_counts, db, ensure_schema
 
 
 VISITOR_COOKIE = 'jk_visitor'
@@ -107,7 +109,7 @@ def init_community(app):
                                     'social_enabled': app.config['SOCIAL_ENABLED'],
                                     'current_user': current_user,
                                     'csrf_token': csrf_token, 'return_to': destination(),
-                                    'job_types': JOB_TYPES, 'regions': REGIONS, 'local_districts': DISTRICTS})
+                                    'posting_plans': payments.PLANS, 'job_types': JOB_TYPES, 'regions': REGIONS, 'local_districts': DISTRICTS})
     app.add_url_rule('/register', 'register', register, methods=['GET', 'POST'])
     app.add_url_rule('/login', 'login', login, methods=['GET', 'POST'])
     app.add_url_rule('/logout', 'logout', logout, methods=['GET', 'POST'])
@@ -126,6 +128,7 @@ def init_community(app):
     app.add_url_rule('/api/mobile/logout', 'mobile_logout', logout, methods=['POST'])
     app.add_url_rule('/api/mobile/jobs', 'mobile_publish', mobile_publish, methods=['POST'])
     app.add_url_rule('/api/mobile/jobs/<int:listing>', 'mobile_listing', mobile_listing)
+    payments.init_payments(app, valid_form)
     app.after_request(visitor_cookie)
     app.register_error_handler(SQLAlchemyError, database_unavailable)
     app.cli.command('init-community')(initialize_community_database)
@@ -169,7 +172,7 @@ def mobile_session():
         return jsonify(error='Accounts are temporarily unavailable.'), 503
     username = current_user.username if current_user.is_authenticated else None
     return jsonify(username=username, csrf_token=csrf_token(), regions=REGIONS,
-                   districts=DISTRICTS, job_types=JOB_TYPES,
+                   districts=DISTRICTS, job_types=JOB_TYPES, posting=payments.posting_info(),
                    submission_id=secrets.token_hex(16) if username else None)
 
 
@@ -186,7 +189,8 @@ def mobile_listing(listing):
     job = db.session.get(Job, listing) if 0 < listing <= 2147483647 else None
     if job is None:
         return jsonify(error='This listing is no longer available.'), 404
-    return jsonify(id=job.id, **{name: getattr(job, name) for name in JOB_FIELDS})
+    until = job.listing_order.featured_until if job.listing_order else None
+    return jsonify(id=job.id, featured_until=until, **{name: getattr(job, name) for name in JOB_FIELDS})
 
 
 def auth_page(signup=False, error=None, status=200):
@@ -348,31 +352,44 @@ def finish_oauth(provider):
     return signed_in(user, target)
 
 
+def featured_rank(stamp):
+    return case((ListingOrder.featured_until > stamp, 1), else_=0)
+
+
 def public_jobs():
-    """Only fields displayed on public listing cards, newest first."""
+    """Featured jobs first, then newest listings. Retain the original integer cursor."""
     if not current_app.config['COMMUNITY_ENABLED']:
         return jsonify(items=[], before=None)
     ensure_schema()
-    query = select(Job.id, Job.title, Job.job_location, Job.salary, Job.job_type, Job.occupation)
+    stamp = payments.now()
+    rank = featured_rank(stamp)
+    query = select(Job.id, Job.title, Job.job_location, Job.salary, Job.job_type,
+                   Job.occupation, ListingOrder.featured_until).outerjoin(Job.listing_order)
     before = request.args.get('before', type=int)
     if before is not None:
         if before < 1 or before > 2147483647:
             return jsonify(items=[], before=None)
-        query = query.where(Job.id < before)
-    rows = db.session.execute(query.order_by(Job.id.desc()).limit(101)).mappings().all()
+        until = db.session.scalar(select(ListingOrder.featured_until).where(ListingOrder.job_id == before))
+        if until and until > stamp:
+            query = query.where(or_(rank == 0, Job.id < before))
+        else:
+            query = query.where(rank == 0, Job.id < before)
+    rows = db.session.execute(query.order_by(rank.desc(), Job.id.desc()).limit(101)).mappings().all()
     return jsonify(items=[dict(row) for row in rows[:100]], before=rows[99]['id'] if len(rows)>100 else None)
 
 
 def job_board():
+    stamp = payments.now()
     jobs = []
     if current_app.config['COMMUNITY_ENABLED']:
         ensure_schema()
         listing = request.args.get('listing', type=int)
-        query = select(Job).order_by(Job.id.desc())
+        query = (select(Job).outerjoin(Job.listing_order).options(contains_eager(Job.listing_order))
+                 .order_by(featured_rank(stamp).desc(), Job.id.desc()))
         if listing and 0 < listing <= 2147483647:
             query = query.where(Job.id == listing)
         jobs = db.paginate(query, per_page=24, max_per_page=24, error_out=False)
-    return render_template('job-posting.html', jobs=jobs)
+    return render_template('job-posting.html', jobs=jobs, stamp=stamp, plans=payments.PLANS)
 
 
 def job_form(error=None, status=200):
@@ -381,7 +398,7 @@ def job_form(error=None, status=200):
     form_id = request.form.get('submission_id', '')
     if not re.fullmatch('[0-9a-f]{32}', form_id):
         form_id = secrets.token_hex(16)
-    return render_template('jobform.html', submission_id=form_id, error=error), status
+    return render_template('jobform.html', submission_id=form_id, error=error, posting=payments.posting_info()), status
 
 
 def post_job():
@@ -404,18 +421,15 @@ def post_job():
     if fields['job_type'] not in JOB_TYPES:
         return job_form('Choose one of the listed job types.', 400)
     key = hashlib.sha256(f'{current_user.id}:{form_id}'.encode()).hexdigest()
-    job = Job(author_id=current_user.id, submission_key=key, **fields)
-    db.session.add(job)
-    try:
-        db.session.commit()
-    except IntegrityError:
-        db.session.rollback()
-        job = db.session.scalar(select(Job).where(Job.submission_key == key))
-        if job is None:
-            raise
+    plan = request.form.get('plan')
+    if plan not in payments.PLANS:
+        return job_form('Choose a posting plan. Update JK Stream if you do not see the plans.', 400)
+    order = payments.save_draft(key, fields, plan)
+    if not order:
+        return job_form('This form was already saved. Open My postings or start a new form.', 409)
     if request.endpoint == 'mobile_publish':
-        return jsonify(id=job.id), 201
-    return redirect(url_for('index5', _anchor=f'job-{job.id}'), 303)
+        return jsonify(payments.snapshot(order)), 200 if order.job_id else 202
+    return redirect(url_for('posting_checkout', ref=order.ref), 303)
 
 
 def browser_id():
@@ -441,7 +455,7 @@ def visitor_cookie(response):
         set_visitor_cookie(response)
         response.cache_control.private = True
         response.cache_control.no_store = True
-    if request.path.startswith('/api/mobile/'):
+    if request.path.startswith(('/api/mobile/', '/payments/')):
         response.cache_control.no_store = True
         response.cache_control.private = True
     if request.endpoint in AUTH_PAGES | {'logout', 'index6', 'post_job', 'site_stats'} or (full_page and session.get('_user_id')):
@@ -468,7 +482,9 @@ def site_stats():
 def database_unavailable(error):
     db.session.rollback()
     current_app.logger.warning('Community database unavailable (%s)', type(error).__name__)
-    if request.endpoint == 'site_stats' or request.path.startswith('/api/mobile/'):
+    if request.path.startswith(('/api/mobile/', '/payments/')):
+        return jsonify(error='The database is temporarily unavailable. Please retry shortly.'), 503
+    if request.endpoint == 'site_stats':
         return jsonify(error='Community counts are temporarily unavailable.'), 503
     return make_response(render_template('error.html',
                          error_message='The community database is temporarily unavailable. Please try again shortly.'), 503)

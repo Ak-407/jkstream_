@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Job published' if posting.id else 'Your posting' }} · JK Stream{% endblock %}
+{% block content %}
+<div class="wrap posting order-page">
+  <a class="board-back" href="/jobform">← My postings</a>
+  <section class="order-panel" id="checkout" data-ref="{{ posting.ref }}" data-state="{{ posting.state }}">
+    <div class="order-body">
+      <span class="eyebrow">{{ icon('briefcase',17) }} {{ 'Published' if posting.id else 'Private draft' }}</span>
+      <h1>{{ posting.title }}</h1>
+      <p>{{ icon('pin',17) }} {{ posting.location }} · {{ fields.job_type }}</p>
+      <details>
+        <summary>View listing details</summary>
+        <dl id="review">
+        {% for k,label in [('occupation','Occupation'), ('salary','Monthly salary'), ('experience','Experience'), ('functional_area','Industry'), ('eligibility','Eligibility'), ('skills','Skills'), ('detail','How to apply')] %}
+          <dt>{{ label }}</dt><dd>{{ fields[k] }}</dd>
+        {% endfor %}
+        </dl>
+      </details>
+    </div>
+    <div class="order-total">
+      <h2>{{ '★ ' if posting.plan == 'featured' }}{{ posting.name }} listing</h2>
+      <p>{{ summary }}</p>
+      <div class="order-cost"><span>{{ 'Paid' if posting.id else 'Total' }}</span><strong>₹{{ posting.price }}</strong></div>
+      {% if posting.id %}
+        <p>Payment confirmed. Your job is live.</p>
+        <a class="primary-action" href="{{ url_for('index5',listing=posting.id,_anchor='job-' ~ posting.id) }}">View job {{ icon('arrow',17) }}</a>
+      {% elif posting.available %}
+        <input type="hidden" id="payment-csrf" value="{{ csrf_token() }}">
+        <p id="pay-status" role="status" aria-live="polite">{% if posting.test %}Test mode · No real charge.{% else %}Your job goes live when Razorpay confirms payment.{% endif %}</p>
+        <button type="button" id="pay" class="primary-action" disabled>{{ icon('shield',18) }} Pay ₹{{ posting.price }} with Razorpay</button>
+        <button type="button" id="check" disabled>Check payment status</button>
+        <noscript>Enable JavaScript to open checkout.</noscript>
+      {% else %}
+        <p><b>Draft saved.</b> Checkout is temporarily closed. Return to My postings to pay and publish later.</p>
+        <a class="primary-action" href="/jobform">Back to my postings {{ icon('arrow',17) }}</a>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if posting.available and not posting.id %}<script defer src="/static/payment.js"></script>{% endif %}
+{% endblock %}

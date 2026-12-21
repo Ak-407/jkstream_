@@ -60,7 +60,7 @@
     return {title, subtitle:[row.job_type,row.salary].filter(Boolean).join(' · '),
       url:new URL('/job-posting?listing='+row.id+'#job-'+row.id,window.location.origin).href,
       terms:[title,row.occupation,location,row.job_type].join(' '), region:region || geo.region,
-      places, place:location, local:true, community:true, news:false, govt:false, icon:artFor(title,false)};
+      places, place:location, local:true, featuredUntil:row.featured_until, community:true, news:false, govt:false, icon:artFor(title,false)};
   }
 
   async function loadCommunity() {
@@ -311,6 +311,10 @@
     tag.textContent = job.publisher ? 'FreeJobAlert' : label;
     if (job.publisher && by && by >= indiaToday && by - indiaToday <= 6*86400000) meta[1].classList.add('closing');
     tag.classList.toggle('govt',job.govt);
+    if (job.community && job.featuredUntil * 1000 > Date.now()) {
+      tag.classList.add('featured-label');
+      tag.textContent = '★ Featured';
+    }
     const button = find('.save-job');
     setBookmark(button,job);
     button.onclick = () => bookmark(job,button);

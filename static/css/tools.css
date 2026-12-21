@@ -222,3 +222,51 @@ aside.analysis-card .tool-icon,.job .tool-icon { margin-bottom: 19px; }
   #review dt { border:0; padding-bottom:0; font-size:.78rem; }
   #review dd { padding-top:3px; }
 }
+
+/* Employer plans and private checkout */
+.plan-heading { font-size:1.25rem; font-weight:760; margin:30px 0 15px; }
+.plan-options { display:grid; grid-template-columns:1fr 1fr; gap:13px; }
+.plan-option { display:grid; grid-template-rows:auto auto 1fr; gap:6px; background:white; cursor:pointer; border-radius:16px; padding:17px; border:1px solid var(--line); transition:background .18s,box-shadow .18s; }
+.plan-option:hover,.plan-option:has(input:checked) { border-color:var(--brand); background:#eefaf3; box-shadow:inset 0 0 0 1px var(--brand); }
+.plan-option:focus-within { outline:3px solid #82cbaa; outline-offset:3px; }
+.plan-option > span { display:flex; gap:9px; align-items:center; font-weight:720; }
+.plan-option input { width:18px; height:18px; accent-color:var(--brand); }
+.plan-option strong,.order-cost strong { color:var(--brand-strong); font-size:1.7rem; font-weight:800; }
+.plan-option small,.payment-note,.post-history small,.order-panel p,.employer-rates { color:var(--muted); font-size:.88rem; line-height:1.55; }
+.plan-star { color:#986000; margin-left:auto; }
+.payment-note { display:flex; gap:8px; align-items:center; margin-top:15px; }
+.payment-note svg { flex-shrink:0; color:var(--brand); }
+.post-history { background:white; border:1px solid var(--line); border-radius:18px; padding:16px 20px; margin-bottom:18px; }
+.post-history summary,.order-panel summary { font-weight:720; color:var(--brand-strong); }
+.post-history summary small { margin-left:10px; font-weight:500; }
+.post-history a,.order-cost { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 0; border-top:1px solid var(--line); margin-top:10px; overflow-wrap:anywhere; }
+.post-history a small { display:block; }
+.post-history a strong { flex-shrink:0; font-size:.88rem; color:var(--brand-strong); }
+.order-page { max-width:960px; margin-bottom:70px; }
+.order-panel { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(310px,1fr); background:white; border-radius:22px; border:1px solid var(--line); box-shadow:var(--shadow); overflow:hidden; }
+.order-panel > div { padding:clamp(22px,3vw,38px); overflow-wrap:anywhere; }
+.order-body h1 { margin:20px 0 12px; font-size:clamp(1.65rem,3vw,2.15rem); }
+.order-body details { border-top:1px solid var(--line); margin-top:22px; padding-top:18px; }
+.order-total { background:linear-gradient(135deg,#f1fcf5,#dff4e8); }
+.order-total h2 { font-size:1.3rem; font-weight:760; }
+.order-cost { border-color:#c6e2d4; font-weight:700; }
+.order-total .primary-action { width:100%; justify-content:center; }
+.order-total #check { width:100%; margin-top:10px; color:var(--brand-strong); font-weight:680; min-height:44px; font-size:.9rem; }
+.order-total button:disabled { cursor:wait; opacity:.58; }
+@media(max-width:740px) {
+  .order-panel { grid-template-columns:minmax(0,1fr); }
+  .post-history summary small { display:block; margin:5px 0 0; }
+  .post-history a { align-items:start; flex-direction:column; gap:3px; }
+}
+@media(max-width:530px) {
+  .plan-options { grid-template-columns:1fr; }
+  .plan-option { grid-template-columns:1fr auto; grid-template-rows:auto 1fr; align-items:center; padding:13px; }
+  .plan-option small { grid-column:1/-1; }
+  .plan-option strong { font-size:1.35rem; }
+  .plan-star { margin:0; }
+  .publish-controls { gap:7px; }
+  .publish-controls .primary-action { padding-inline:12px; font-size:.85rem; }
+}
+.order-body h1,.order-total h2 { margin-bottom:9px; }
+.order-total .primary-action { margin-top:16px; }
+.order-page .board-back { display:inline-flex; margin-bottom:15px; }

@@ -5,6 +5,7 @@
   const next = form.querySelector('#continue');
   const back = form.querySelector('#previous');
   const publish = form.querySelector('#publish');
+  const submitText = publish.textContent.trim();
   const review = form.querySelector('#review');
   const region = form.elements.region;
   const town = form.elements.job_location;
@@ -37,7 +38,7 @@
     publish.hidden = step !== 2;
     if (step === 2) {
       review.replaceChildren();
-      for (const label of form.querySelectorAll('label')) {
+      for (const label of form.querySelectorAll('.job-fields label')) {
         const title = document.createElement('dt');
         const data = document.createElement('dd');
         title.textContent = label.textContent;
@@ -74,11 +75,11 @@
   form.onsubmit = event => {
     if (step !== 2) { event.preventDefault(); advance(); return; }
     publish.disabled = true;
-    publish.textContent = 'Publishing…';
+    publish.textContent = 'Saving…';
   };
   window.addEventListener('pageshow', () => {
     publish.disabled = false;
-    if (publish.textContent === 'Publishing…') publish.textContent = 'Publish job';
+    if (publish.textContent === 'Saving…') publish.textContent = submitText;
     preview();
   });
   locations();

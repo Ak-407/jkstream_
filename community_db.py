@@ -46,6 +46,25 @@ class Job(db.Model):
     skills = db.Column(db.Text, nullable=False)
 
 
+class ListingOrder(db.Model):
+    """A private, immutable listing and its payment. Old public jobs have no order."""
+    ref = db.Column(db.String(32), primary_key=True)
+    author_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    submission_key = db.Column(db.String(64), nullable=False, unique=True)
+    fields = db.Column(db.JSON, nullable=False)
+    plan = db.Column(db.String(16), nullable=False)
+    amount = db.Column(db.Integer, nullable=False)  # paise
+    created_at = db.Column(db.BigInteger, nullable=False)
+    starting_at = db.Column(db.BigInteger)
+    gateway_key = db.Column(db.String(64))
+    order_id = db.Column(db.String(64), unique=True)
+    payment_id = db.Column(db.String(64), unique=True)
+    job_id = db.Column(db.Integer, db.ForeignKey('job.id'), unique=True)
+    published_at = db.Column(db.BigInteger)
+    featured_until = db.Column(db.BigInteger, index=True)
+    job = db.relationship(Job, backref=db.backref('listing_order', uselist=False))
+
+
 class Visitor(db.Model):
     browser_hash = db.Column(db.String(64), primary_key=True)
 

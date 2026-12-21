@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import json
 import time
 import os
@@ -34,7 +35,7 @@ def inputs(response):
     return {i['name']: i.get('value', '') for i in page.select('form input[type=hidden]')}
 
 
-class CommunityFlows(unittest.TestCase):
+class CommunityFixture:
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -50,7 +51,29 @@ class CommunityFlows(unittest.TestCase):
         self.app.testing = True
         init_community(self.app)
         self.app.add_url_rule('/', 'index', lambda: 'JK Stream')
+        self.app.config.update(PAYMENT_ENV='local', RAZORPAY_KEY_ID='rzp_test_example',
+                               RAZORPAY_KEY_SECRET='test-api', RAZORPAY_WEBHOOK_SECRET='test-hook')
         self.client = self.app.test_client()
+
+    def capture(self, ref):
+        csrf = self.client.get('/api/mobile/session').json['csrf_token']
+        path = '/api/mobile/postings/' + ref
+        def remote(_, body):
+            return dict(body, id='order_example', status='created')
+        with patch('payments.gateway', side_effect=remote):
+            result = self.client.post(path + '/start', data={'csrf_token':csrf})
+        self.assertEqual(result.status_code, 200)
+        payment = dict(id='pay_example', order_id='order_example', currency='INR',
+                       amount=result.json['gateway']['amount'], status='captured', captured=True)
+        raw = json.dumps({'event':'payment.captured', 'payload':{'payment':{'entity':payment}}}).encode()
+        signature = hmac.new(b'test-hook', raw, hashlib.sha256).hexdigest()
+        response = self.client.post('/payments/razorpay/webhook', data=raw,
+                                    headers={'X-Razorpay-Signature':signature})
+        self.assertEqual(response.status_code, 204)
+        return self.client.post(path + '/check', data={'csrf_token':csrf}).json['id']
+
+
+class CommunityFlows(CommunityFixture, unittest.TestCase):
 
     def test_mobile_auth_publishing_logout(self):
         def post(path, **data):
@@ -69,13 +92,14 @@ class CommunityFlows(unittest.TestCase):
         self.assertEqual(account['username'], ACCOUNT['username'])
         self.assertNotIn('password', account)
         self.assertEqual(state()['username'], ACCOUNT['username'])
-        data = {**OPENING, 'region': 'Jammu & Kashmir', 'csrf_token': account['csrf_token'],
+        data = {**OPENING, 'plan':'standard', 'region': 'Jammu & Kashmir', 'csrf_token': account['csrf_token'],
                 'submission_id': account['submission_id']}
         self.assertEqual(post('jobs', **dict(data, csrf_token='wrong')).status_code, 400)
         result = post('jobs', **data)
-        self.assertEqual(result.status_code, 201)
+        self.assertEqual(result.status_code, 202)
+        self.assertIsNone(result.json['id'])
         self.assertEqual(post('jobs', **data).get_json(), result.get_json())
-        url = '/api/mobile/jobs/' + str(result.get_json()['id'])
+        url = '/api/mobile/jobs/' + str(self.capture(result.json['ref']))
         listing = self.app.test_client().get(url).get_json()
         self.assertEqual(listing['title'], OPENING['title'])
         self.assertNotIn('author_id', listing)
@@ -107,10 +131,12 @@ class CommunityFlows(unittest.TestCase):
         form = inputs(self.client.get('/jobform'))
         self.assertEqual(self.client.post('/postjob', data=OPENING).status_code, 400)
         self.assertEqual(self.client.post('/postjob', data={**form, **OPENING, 'occupation': ''}).status_code, 400)
-        data = {**form, **OPENING, 'author_id': '9898'}
+        data = {**form, **OPENING, 'plan':'standard', 'author_id': '9898'}
         first = self.client.post('/postjob', data=data)
         self.assertEqual(first.status_code, 303)
         self.assertEqual(self.client.post('/postjob', data=data).location, first.location)
+        self.assertEqual(self.app.test_client().get('/api/community-jobs').json['items'], [])
+        self.capture(first.location.split('/')[-1])
         board = self.app.test_client().get('/job-posting').get_data(as_text=True)
         self.assertIn('Nursing', board)
         self.assertIn(OPENING['salary'], board)
@@ -129,9 +155,11 @@ class CommunityFlows(unittest.TestCase):
     def test_local_listing_summaries_and_detail_link(self):
         self.signup()
         form = inputs(self.client.get('/jobform'))
-        data = {**form, **OPENING, 'region': 'Jammu & Kashmir'}
+        data = {**form, **OPENING, 'plan':'featured', 'region': 'Jammu & Kashmir'}
         self.assertEqual(self.client.post('/postjob', data={**data, 'region': 'Invalid'}).status_code, 400)
-        self.assertEqual(self.client.post('/postjob', data=data).status_code, 303)
+        result = self.client.post('/postjob', data=data)
+        self.assertEqual(result.status_code, 303)
+        self.capture(result.location.split('/')[-1])
         guest = self.app.test_client()
         item, = guest.get('/api/community-jobs').get_json()['items']
         self.assertEqual(item['job_location'], 'Srinagar, Jammu & Kashmir')

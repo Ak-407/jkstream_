@@ -7,6 +7,9 @@
     <p class="mb-0">{{ 'Sign in to post your job opening.' if return_to == '/jobform' and not signup else ('Join JK Stream to post a job.' if signup else 'Sign in to your JK Stream account.') }}</p>
   </div>
   <div class="auth-body">
+    {% if return_to == '/jobform' %}
+    <p class="employer-rates"><b>Employer pricing</b><br>Standard ₹{{ posting_plans.standard.price }} · Featured ₹{{ posting_plans.featured.price }} for 7 days<br>Browsing and applying are free.</p>
+    {% endif %}
     {% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
     {% if accounts_enabled %}
     <form method="post">
