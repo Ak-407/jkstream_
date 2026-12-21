@@ -51,3 +51,7 @@ Run npm ci with installation scripts enabled. The postinstall script bundles loc
 App.js contains navigation, feeds and quizzes. screens.js contains the account and tool screens. mobileApi.js uses the JSON endpoints on https://jkstream.vercel.app with HTTP-only session cookies and form tokens. The server source is on the main branch of https://github.com/Ak-407/jkstream_.
 
 Bookmarks and the last feed cache stay on the device. The feeds refresh every five minutes while active. The practice questions in exams.json are a snapshot. Review time-sensitive items before release. This is a test build. Use your own private release key for store distribution.
+
+## Employer checkout
+
+Version 1.4.0 uses the native Razorpay SDK on Android and iOS. Build the APK or a development client for checkout. Expo Go does not include this native module. The server owns pricing and only confirms publication after a captured payment. Return to Post a local job to resume a draft or check a delayed payment. Keep all merchant secrets on the server.

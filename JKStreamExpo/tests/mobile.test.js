@@ -90,3 +90,43 @@ test('unauthorized posting preserves the API status and uses a submission ID', a
   );
   assert.equal(calls[0].body.get('submission_id'), 'id');
 });
+test('posting passes the signed checkout receipt to JK Stream and ignores client claims', async (t) => {
+  const state = { csrf_token: 'token' },
+    draft = { ref: 'draft123' };
+  const calls = server(t, [
+    [200, { gateway: { order_id: 'order_abc', amount: 19900 } }],
+    [200, { state: 'pending' }],
+  ]);
+  const result = await api.checkout(state, draft, async ({ order_id }) => ({
+    razorpay_order_id: order_id,
+    razorpay_payment_id: 'pay_xyz',
+    razorpay_signature: 'sig',
+    state: 'published',
+    price: 1,
+  }));
+  assert.equal(result.state, 'pending');
+  assert.ok(calls[1].url.endsWith('/postings/draft123/verify'));
+  assert.equal(calls[1].body.get('razorpay_order_id'), 'order_abc');
+  assert.equal(calls[1].body.get('csrf_token'), 'token');
+  assert.equal(calls[1].body.has('price'), false);
+});
+test('cancelled checkout checks for delayed capture and a paid order never opens twice', async (t) => {
+  const paid = { state: 'published', id: 16 };
+  const calls = server(t, [
+    [200, { gateway: {} }],
+    [200, paid],
+    [200, paid],
+  ]);
+  let attempts = 0;
+  const open = async () => {
+    attempts++;
+    throw Error('Closed');
+  };
+  for (let i = 0; i < 2; i++)
+    assert.deepEqual(
+      await api.checkout({ csrf_token: 'test' }, { ref: 'abc' }, open),
+      paid,
+    );
+  assert.ok(calls[1].url.endsWith('/check'));
+  assert.equal(attempts, 1);
+});

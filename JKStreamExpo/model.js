@@ -96,6 +96,7 @@ function getRows(data, category) {
       org: j.job_location,
       desc: [j.job_type, j.salary].filter(Boolean).join(' · '),
       tag: 'Community',
+      featuredUntil: j.featured_until,
       url:
         origin +
         '/job-posting?listing=' +

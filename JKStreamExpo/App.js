@@ -214,6 +214,11 @@ function Card({ item: x, saved, toggle, showLink }) {
           />
         </View>
         <Pressable style={s.flex} onPress={() => showLink(x.url)}>
+          {x.featuredUntil * 1000 > Date.now() && (
+            <Text style={{ color: '#865108', fontWeight: '800' }}>
+              ★ Featured
+            </Text>
+          )}
           <Text style={s.title}>{x.title}</Text>
           <Text style={s.small}>{x.org}</Text>
         </Pressable>

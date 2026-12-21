@@ -256,6 +256,9 @@ function Choice({ options, value, select, title }) {
 function Values({ values }) {
   return (
     <View style={s.panel}>
+      {values.featured_until * 1000 > Date.now() && (
+        <Text style={{ color: '#865108', fontWeight: '800' }}>★ Featured</Text>
+      )}
       {fields.map(([key, label]) =>
         values[key] ? (
           <View key={key}>
@@ -269,22 +272,94 @@ function Values({ values }) {
     </View>
   );
 }
+function Plans({ posting, selected, select }) {
+  if (!posting) return null;
+  return (
+    <View style={{ gap: 10 }}>
+      <Text style={s.label}>One payment per job</Text>
+      {posting.plans.map((plan) => {
+        const active = plan.code === selected;
+        return (
+          <Pressable
+            key={plan.code}
+            disabled={!select}
+            accessibilityRole={select ? 'radio' : undefined}
+            accessibilityState={select ? { checked: active } : undefined}
+            onPress={() => select(plan.code)}
+            style={[
+              s.panel,
+              {
+                padding: 14,
+                gap: 6,
+                borderColor: active ? green : line,
+                backgroundColor: active ? mint : 'white',
+              },
+            ]}
+          >
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+            >
+              {!!select && (
+                <Ionicons
+                  name={active ? 'radio-button-on' : 'radio-button-off'}
+                  size={20}
+                  color={green}
+                />
+              )}
+              <Text style={[s.label, { flex: 1 }]}>
+                {plan.code === 'featured' ? '★ ' : ''}
+                {plan.name}
+              </Text>
+              <Text style={{ color: green, fontWeight: '800', fontSize: 19 }}>
+                ₹{plan.price}
+              </Text>
+            </View>
+            <Text style={s.note}>{plan.summary}</Text>
+          </Pressable>
+        );
+      })}
+      <Text style={s.note}>
+        {!posting.available
+          ? 'Checkout is temporarily closed. You can save a private draft.'
+          : posting.test
+            ? 'Test mode · No real charge.'
+            : 'Razorpay checkout · No recurring fees.'}{' '}
+        Applying is free.
+      </Text>
+    </View>
+  );
+}
 function Post({ state, setState, finished, goTop, onAccount }) {
   const [form, change] = useState({
       region: 'Jammu & Kashmir',
       job_type: 'Full-time',
+      plan: 'standard',
     }),
     [step, next] = useState(0),
+    [draft, save] = useState(null),
     [busy, wait] = useState(false),
     [error, fail] = useState('');
   const visible = step === 0 ? fields.slice(0, 6) : fields.slice(6);
+  const posting = state.posting;
+  if (!posting)
+    return (
+      <Text style={s.note}>
+        Posting is temporarily unavailable. Reopen this screen to refresh.
+      </Text>
+    );
   function move(i) {
     next(i);
     fail('');
     goTop();
   }
-  async function advance() {
-    if (step < 2) {
+  function receive(result) {
+    if (result.state === 'published' && result.id) return finished(result.id);
+    save(result);
+    goTop();
+  }
+  async function advance(action) {
+    if (busy) return;
+    if (!draft && step < 2) {
       const missing = visible.find(([k]) => !form[k]?.trim());
       if (missing)
         return fail(
@@ -296,11 +371,28 @@ function Post({ state, setState, finished, goTop, onAccount }) {
     wait(true);
     fail('');
     try {
-      const result = await api.publish(state, form);
-      finished(result.id);
+      if (!draft) return receive(await api.publish(state, form));
+      if (action === 'back') {
+        const fresh = await api.session();
+        setState(fresh);
+        save(null);
+        move(0);
+        return;
+      }
+      const result =
+        action === 'check'
+          ? await api.payment(state, draft.ref, 'check')
+          : await api.checkout(state, draft, (options) =>
+              require('react-native-razorpay').default.open(options),
+            );
+      receive(result);
+      if (result.state !== 'published')
+        fail(
+          'Payment is unconfirmed. If you paid, check the status again in a moment before retrying.',
+        );
     } catch (e) {
       if (e.status === 401) {
-        setState({ username: null });
+        setState({ username: null, posting: { ...posting, recent: [] } });
         onAccount(null);
         goTop();
       }
@@ -309,16 +401,90 @@ function Post({ state, setState, finished, goTop, onAccount }) {
       wait(false);
     }
   }
+  if (draft)
+    return (
+      <>
+        <View style={s.panel}>
+          <View style={s.mark}>
+            <Ionicons name="lock-closed-outline" color={green} size={25} />
+          </View>
+          <Text style={s.label}>Private draft saved</Text>
+          <Text style={s.title}>{draft.title}</Text>
+          <Text style={s.note}>{draft.location}</Text>
+          <Text style={s.label}>
+            {draft.name} · ₹{draft.price} total
+          </Text>
+          <Text style={s.note}>
+            {draft.available
+              ? 'Your job goes live automatically after Razorpay confirms payment.'
+              : 'Checkout is temporarily closed. Return to Post a local job later to finish.'}
+          </Text>
+        </View>
+        <ErrorText value={error} />
+        {draft.available && (
+          <Button disabled={busy} press={() => advance('pay')}>
+            {busy
+              ? 'Please wait…'
+              : (draft.test ? 'Test payment · ₹' : 'Pay ₹') +
+                draft.price +
+                ' with Razorpay'}
+          </Button>
+        )}
+        {draft.available && (
+          <Button light disabled={busy} press={() => advance('check')}>
+            Check payment status
+          </Button>
+        )}
+        <Button light disabled={busy} press={() => advance('back')}>
+          Back to my postings
+        </Button>
+      </>
+    );
   return (
     <>
+      {step === 0 && !!posting.recent.length && (
+        <View style={s.panel}>
+          <Text style={s.label}>My recent postings</Text>
+          {posting.recent.map((item) => (
+            <Pressable
+              key={item.ref}
+              style={s.option}
+              accessibilityRole="button"
+              onPress={() => receive(item)}
+            >
+              <Text style={s.label}>{item.title} ›</Text>
+              <Text style={s.note}>
+                {item.location} · {item.name} ·{' '}
+                {item.state === 'published' ? 'Published' : 'Resume draft'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       <Text style={s.note}>
         Step {step + 1} of 3 · {state.username}
       </Text>
       <Text style={s.title}>
         {['About the role', 'Requirements', 'Review your listing'][step]}
       </Text>
+      {step === 0 && (
+        <Text style={s.note}>
+          {posting.plans.map((p) => p.name + ' ₹' + p.price).join('   ·   ')}{' '}
+          per job.{' '}
+          {posting.available
+            ? 'Choose at review.'
+            : 'You can save a draft while checkout is closed.'}
+        </Text>
+      )}
       {step === 2 ? (
-        <Values values={form} />
+        <>
+          <Values values={form} />
+          <Plans
+            posting={posting}
+            selected={form.plan}
+            select={(plan) => change((old) => ({ ...old, plan }))}
+          />
+        </>
       ) : (
         <View style={s.panel}>
           {visible.map(([key, label, max]) => {
@@ -344,8 +510,14 @@ function Post({ state, setState, finished, goTop, onAccount }) {
         </View>
       )}
       <ErrorText value={error} />
-      <Button disabled={busy} press={advance}>
-        {busy ? 'Publishing…' : step === 2 ? 'Publish job' : 'Continue'}
+      <Button disabled={busy} press={() => advance()}>
+        {busy
+          ? 'Saving…'
+          : step === 2
+            ? posting.available
+              ? 'Continue to payment'
+              : 'Save private draft'
+            : 'Continue'}
       </Button>
       {step > 0 && (
         <Button light disabled={busy} press={() => move(step - 1)}>
@@ -757,12 +929,15 @@ function Page({ route, onAccount, onPosted, onDistrict }) {
     );
   else if (name === 'account' || !state.username)
     body = (
-      <Account
-        state={state}
-        setState={setState}
-        onAccount={onAccount}
-        posting={name === 'post'}
-      />
+      <>
+        {name === 'post' && <Plans posting={state.posting} />}
+        <Account
+          state={state}
+          setState={setState}
+          onAccount={onAccount}
+          posting={name === 'post'}
+        />
+      </>
     );
   else
     body = (

@@ -71,6 +71,29 @@ function publish(state, fields) {
     state.csrf_token,
   );
 }
+function payment(state, ref, action, receipt = {}) {
+  const fields =
+    action === 'verify'
+      ? {
+          razorpay_payment_id: receipt.razorpay_payment_id || '',
+          razorpay_order_id: receipt.razorpay_order_id || '',
+          razorpay_signature: receipt.razorpay_signature || '',
+        }
+      : {};
+  return submit('postings/' + ref + '/' + action, fields, state.csrf_token);
+}
+// Only a server-confirmed listing can reach the success screen.
+async function checkout(state, draft, open) {
+  const start = await payment(state, draft.ref, 'start');
+  if (!start.gateway || start.state === 'published') return start;
+  let receipt;
+  try {
+    receipt = await open(start.gateway);
+  } catch {
+    return payment(state, draft.ref, 'check');
+  }
+  return payment(state, draft.ref, 'verify', receipt);
+}
 const resumeTypes = {
   pdf: 'application/pdf',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -206,6 +229,8 @@ module.exports = {
   session,
   account,
   publish,
+  payment,
+  checkout,
   upload,
   localId,
   publicUrl,
