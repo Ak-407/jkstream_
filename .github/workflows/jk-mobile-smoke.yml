@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 24
     env:
-      RUN: '50660783647'
+      RUN: '50721186423'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,7 +46,7 @@ jobs:
         with:
           name: JKStream-Expo
           github-token: ${{ github.token }}
-          run-id: 50656353292
+          run-id: 50660783647
           path: old
       - name: Wait for update
         env:
@@ -70,7 +70,7 @@ jobs:
       - name: Verify upgrade, account screen and in-app navigation
         run: |
           adb install -r new/JKStream-Expo.apk
-          adb shell dumpsys package in.jkstream.expoapp | grep 'versionName=1.3.0'
+          adb shell dumpsys package in.jkstream.expoapp | grep 'versionName=1.4.0'
           adb shell svc power stayon true
           adb shell input keyevent 224
           adb shell wm dismiss-keyguard
@@ -78,7 +78,7 @@ jobs:
           adb logcat -c
           adb shell am start -W -n in.jkstream.expoapp/.MainActivity
           python3 -u qa/resume_check.py
-      - name: Check StreamChat, mock tests and photo news
+      - name: Check employer pricing, StreamChat, mock tests and photo news
         if: success() || failure()
         run: |
           adb shell am force-stop in.jkstream.expoapp
