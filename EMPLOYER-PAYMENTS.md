@@ -1,13 +1,13 @@
 # JK Stream employer payments
 
-Employers make a one-time payment of ₹199 for Standard or ₹499 for Featured. Featured jobs are prioritised in the default local results for seven days from publication and remain listed afterward. Applying and browsing are free. Existing public listings remain visible. New postings require an account and stay private until payment is confirmed.
+Sign in, fill in the job details and review them. Publishing one job costs ₹99 once. Signing up, drafting, browsing and applying are free. Listings appear newest first. Existing public listings remain visible. New postings require an account and stay private until payment is confirmed.
 
 ## Enable checkout
 
 1. Activate your own Razorpay account, enable automatic capture and create its live API keys.
 2. In the Razorpay dashboard, add a webhook for `https://jkstream.vercel.app/payments/razorpay/webhook`. Subscribe to `payment.captured` and `order.paid` and choose a separate random webhook secret.
 3. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` in the JK Stream server's Production environment and redeploy. The webhook secret must match step 2. Never put secrets in Expo, browser code, logs, or Git.
-4. Confirm that the public session endpoint `/api/mobile/session` reports `posting.available` as true and `posting.test` as false. Check an employer's draft and the amount displayed in checkout.
+4. Sign in with an employer account. Confirm that the session endpoint `/api/mobile/session` reports `posting.available` as true and `posting.test` as false. Check an employer's draft and the amount displayed in checkout.
 
 Production requires a live key. The isolated JK Stream preview database supports Razorpay Test Mode only. Other previews cannot take payments. With missing credentials, the form saves private drafts. The schema adds the listing_order table without changing existing jobs. If the web role lacks schema creation privileges, run the SQLAlchemy migration as the database owner before deploying and grant the application only SELECT, INSERT and UPDATE on listing_order. This integration expects the configured permanent database and Flask session key.
 

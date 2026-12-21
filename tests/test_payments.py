@@ -23,8 +23,8 @@ class ListingPayments(CommunityFixture, unittest.TestCase):
         self.state = self.client.post('/api/mobile/register', data=dict(ACCOUNT, csrf_token=csrf)).json
         self.csrf = self.state['csrf_token']
         self.form = dict(OPENING, region='Jammu & Kashmir', submission_id=self.state['submission_id'],
-                         csrf_token=self.csrf, plan='featured')
-        self.payment = dict(id='pay_42', order_id='order_42', amount=49900, currency='INR',
+                         csrf_token=self.csrf)
+        self.payment = dict(id='pay_42', order_id='order_42', amount=9900, currency='INR',
                             status='captured', captured=True, amount_refunded=0)
         self.receipt = dict(razorpay_payment_id='pay_42', razorpay_order_id='order_42',
                             razorpay_signature=hmac.new(b'test-api', b'order_42|pay_42', hashlib.sha256).hexdigest())
@@ -44,12 +44,12 @@ class ListingPayments(CommunityFixture, unittest.TestCase):
         self.draft(amount=1, status='paid', featured_until=9999999999)
         def remote(endpoint, body):
             self.assertEqual(endpoint, 'orders')
-            self.assertEqual(body, dict(amount=49900, currency='INR', receipt='jk_' + self.ref, partial_payment=False))
+            self.assertEqual(body, dict(amount=9900, currency='INR', receipt='jk_' + self.ref, partial_payment=False))
             return dict(body, id='order_42', status='created')
         with patch('payments.gateway', side_effect=remote):
             result = self.call('start')
         self.assertEqual(result.status_code, 200)
-        self.assertEqual(result.json['gateway']['amount'], 49900)
+        self.assertEqual(result.json['gateway']['amount'], 9900)
         self.assertNotIn('test-api', result.text)
         self.assertNotIn('test-hook', result.text)
         return result.json
@@ -66,7 +66,7 @@ class ListingPayments(CommunityFixture, unittest.TestCase):
     def test_closed_checkout_preserves_drafts_and_cannot_publish(self):
         self.app.config['RAZORPAY_WEBHOOK_SECRET'] = ''
         draft = self.draft(plan='standard')
-        self.assertEqual(draft['price'], 199)
+        self.assertEqual(draft['price'], 99)
         self.assertFalse(draft['available'])
         self.assertIn('Draft saved', self.client.get('/payments/postings/' + self.ref).text)
         self.assertIn('Resume draft', self.client.get('/jobform').text)
@@ -107,7 +107,7 @@ with app.test_client() as client:
                 self.assertEqual(payments.enabled(), allowed)
 
     def test_submission_replay_csrf_and_ownership(self):
-        for plan in ('free', '', 'bogus'):
+        for plan in ('free', '', 'bogus', 'featured'):
             self.assertEqual(self.client.post('/api/mobile/jobs', data=dict(self.form, plan=plan)).status_code, 400)
         first = self.draft()
         self.assertEqual(first, self.draft())
@@ -141,8 +141,8 @@ with app.test_client() as client:
                            dict(razorpay_payment_id='pay_34')]:
                 self.assertEqual(self.call('verify', **dict(self.receipt, **change)).status_code, 400)
             remote.assert_not_called()
-            for change in [dict(amount=1), dict(currency='USD'), dict(order_id='order_99'),
-                           dict(id='pay_43'), dict(amount_refunded=49900)]:
+            for change in [dict(amount=1), dict(amount=19900), dict(amount=49900), dict(currency='USD'), dict(order_id='order_99'),
+                           dict(id='pay_43'), dict(amount_refunded=9900)]:
                 remote.return_value = dict(self.payment, **change)
                 self.assertEqual(self.call('verify', **self.receipt).status_code, 409)
             remote.return_value = dict(self.payment, status='authorized', captured=False)
@@ -186,27 +186,58 @@ with app.test_client() as client:
         self.assertEqual(status, [204] * 4)
         self.assertEqual(len(self.feed()), 1)
 
-    def test_featured_week_pagination_legacy_listings_and_replayed_events(self):
+    def test_only_the_signed_in_posting_flow_offers_payment(self):
+        guest = self.app.test_client()
+        self.assertIsNone(guest.get('/api/mobile/session').json['posting'])
+        self.assertEqual(guest.get('/jobform').location, '/login?next=/jobform')
+        for url in ['/job-posting','/login?next=/jobform','/register?next=/jobform']:
+            page = guest.get(url).text
+            self.assertNotIn('₹99', page)
+            self.assertNotIn('Employer pricing', page)
+            self.assertNotIn('Razorpay', page)
+        self.assertEqual(self.state['posting']['price'], 99)
+        self.assertEqual(len(self.state['posting']['plans']), 1)
+        form = self.client.get('/jobform').text
+        self.assertIn('₹99', form)
+        self.assertNotIn('name="plan"', form)
+        self.assertNotIn('Choose a listing plan', form)
+        with patch('payments.gateway') as remote:
+            result = self.client.post('/postjob', data=dict(self.form, price='0', amount='49900'))
+            self.assertEqual(result.status_code,303)
+            checkout = self.client.get(result.location)
+            self.assertIn('Pay ₹99 with Razorpay',checkout.text)
+            self.assertNotIn('₹499',checkout.text)
+            self.assertIn('no-store', checkout.headers['Cache-Control'])
+            self.assertEqual(guest.get(result.location).status_code,303)
+            remote.assert_not_called()
+        self.assertEqual(self.feed(), [])
+
+    def test_no_old_payment_can_open_a_checkout_at_a_different_price(self):
+        self.draft()
+        with self.app.app_context():
+            order = ListingOrder.query.one()
+            order.amount = 49900
+            db.session.commit()
+        with patch('payments.gateway') as remote:
+            self.assertEqual(self.call('start').status_code,503)
+            remote.assert_not_called()
+
+    def test_all_jobs_are_newest_first_and_replayed_events_are_idempotent(self):
         self.start()
-        with patch('payments.now', return_value=1800000000):
-            self.assertEqual(self.hook().status_code, 204)
-            with self.app.app_context():
-                order = ListingOrder.query.one()
-                expiry = 1800000000 + 7*86400
-                self.assertEqual(order.featured_until, expiry)
-                db.session.add_all(Job(**dict(OPENING, title='Legacy '+str(n))) for n in range(102))
-                db.session.commit()
-            page = self.client.get('/api/community-jobs').json
-            self.assertEqual(page['items'][0]['id'], 1)
-            self.assertIn('★ Featured', self.client.get('/job-posting').text)
-            self.assertNotIn('order_42',str(page))
-            tail = self.client.get('/api/community-jobs?before='+str(page['before'])).json
-            self.assertEqual([i['id'] for i in page['items']+tail['items']], [1]+list(range(103,1,-1)))
-            self.assertEqual(self.client.get('/api/community-jobs?before=1').json['items'][0]['id'], 103)
-        with patch('payments.now',return_value=expiry):
-            self.assertEqual(self.hook(event='order.paid').status_code,204)
-            self.assertEqual(self.feed()[0]['id'],103)
-            self.assertNotIn('★ Featured',self.client.get('/job-posting?listing=1').text)
-            self.assertEqual(self.client.get('/api/mobile/jobs/1').json['featured_until'], expiry)
-            with self.app.app_context():
-                self.assertEqual(Job.query.count(),103)
+        self.assertEqual(self.hook().status_code, 204)
+        with self.app.app_context():
+            order = ListingOrder.query.one()
+            self.assertIsNone(order.featured_until)
+            self.assertEqual(order.amount,9900)
+            db.session.add_all(Job(**dict(OPENING, title='Legacy '+str(n))) for n in range(102))
+            db.session.commit()
+        page = self.client.get('/api/community-jobs').json
+        self.assertEqual(page['items'][0]['id'],103)
+        self.assertNotIn('order_42',str(page))
+        tail = self.client.get('/api/community-jobs?before='+str(page['before'])).json
+        self.assertEqual([i['id'] for i in page['items']+tail['items']],list(range(103,0,-1)))
+        self.assertEqual(self.hook(event='order.paid').status_code,204)
+        self.assertNotIn('Featured',self.client.get('/job-posting?listing=1').text)
+        self.assertNotIn('featured_until',self.client.get('/api/mobile/jobs/1').json)
+        with self.app.app_context():
+            self.assertEqual(Job.query.count(),103)

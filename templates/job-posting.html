@@ -5,11 +5,9 @@
   <div class="tool-banner"><div class="jobs-heading"><h1 class="jobs-title">Community jobs</h1>
     <a class="primary-action" href="{{ url_for('index6') }}">{{ 'Post a job' if session.get('_user_id') else 'Sign in to post a job' }}</a>
   </div>
-  <p class="jobs-description">Free to browse and apply. Employers pay ₹{{ plans.standard.price }} per job or ₹{{ plans.featured.price }} with 7 days featured.</p>
   <p class="jobs-description"><a href="/#local">← Browse local jobs by location</a></p></div>
   <div class="jobs-cards">
     {% for job in jobs %}<article class="job" id="job-{{ job.id }}">
-      {% if job.listing_order and (job.listing_order.featured_until or 0) > stamp %}<span class="featured-label">★ Featured</span>{% endif %}
       <div class="tool-icon">{{ icon('briefcase',24) }}</div><h2 class="job-title">{{ job.title }}</h2>
       <p class="job-functional-area">{{ job.occupation or job.functional_area }}</p>
       <ul class="job-details">

@@ -18,7 +18,7 @@
       </details>
     </div>
     <div class="order-total">
-      <h2>{{ '★ ' if posting.plan == 'featured' }}{{ posting.name }} listing</h2>
+      <h2>Job posting fee</h2>
       <p>{{ summary }}</p>
       <div class="order-cost"><span>{{ 'Paid' if posting.id else 'Total' }}</span><strong>₹{{ posting.price }}</strong></div>
       {% if posting.id %}

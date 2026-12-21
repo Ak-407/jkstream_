@@ -8,6 +8,15 @@ from app import DISTRICTS, app, deadline_label, feed_snapshots
 
 
 class JobSearch(unittest.TestCase):
+    def test_news_rails_come_before_job_notifications_on_both_homepages(self):
+        cached = Path(app.root_path, 'public', 'guest-home.html').read_bytes()
+        for body in (cached, app.test_client().get('/').data):
+            page = BeautifulSoup(body, 'html.parser')
+            panel = page.select_one('#panel-news')
+            self.assertEqual(panel.select_one('#updates').find_next_sibling().get('id'), 'trendingSection')
+            rails = [e.get('id') for e in panel.select('section')][:4]
+            self.assertEqual(rails, ['trendingSection','storiesSection','examBytesSection','notifications'])
+
     def test_original_brand_and_job_navigation_on_guest_and_dynamic_pages(self):
         cached = Path(app.root_path, 'public', 'guest-home.html').read_bytes()
         for body in (cached, app.test_client().get('/').data):

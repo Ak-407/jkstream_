@@ -17,11 +17,10 @@ from sqlalchemy.exc import IntegrityError
 from community_db import Job, ListingOrder, db, ensure_schema
 
 
-PLANS = {
-    'standard': dict(name='Standard', price=199, summary='One listing in local jobs, ordered by date.'),
-    'featured': dict(name='Featured', price=499, summary='A Featured badge and priority placement for 7 days, then a standard listing.'),
-}
-FEATURED_SECONDS = 7 * 86400
+POSTING_PRICE = 99  # INR per job, set only on the server.
+POSTING_AMOUNT = POSTING_PRICE * 100  # Razorpay accepts paise.
+POSTING_KIND = 'standard'  # Retain the existing database and v1.4.0 client format.
+POSTING_SUMMARY = 'One payment to publish this local job. No subscription.'
 ORDER_ID = re.compile(r'order_[a-zA-Z0-9]{1,52}')
 PAYMENT_ID = re.compile(r'pay_[a-zA-Z0-9]{1,52}')
 
@@ -81,35 +80,37 @@ def enabled(order=None):
                 and config['RAZORPAY_KEY_SECRET']
                 and (config['RAZORPAY_WEBHOOK_SECRET'] or config['PAYMENT_ENV'] == 'isolated_preview')
                 and config['COMMUNITY_ENABLED']
-                and (order is None or not order.gateway_key or order.gateway_key == key_id()))
+                and (order is None or (order.plan == POSTING_KIND and order.amount == POSTING_AMOUNT
+                                       and (not order.gateway_key or order.gateway_key == key_id()))))
 
 
 def snapshot(order):
     return dict(ref=order.ref, title=order.fields['title'], location=order.fields['job_location'],
-                plan=order.plan, name=PLANS[order.plan]['name'], price=order.amount // 100,
+                plan=order.plan, name='Local job', price=order.amount // 100,
                 state='published' if order.job_id else 'pending' if order.order_id else 'draft',
-                id=order.job_id, available=enabled(order), test=key_id().startswith('rzp_test_'),
-                featured_until=order.featured_until)
+                id=order.job_id, available=enabled(order), test=key_id().startswith('rzp_test_'))
 
 
 def posting_info():
-    recent = []
-    if current_user.is_authenticated:
-        query = (select(ListingOrder).where(ListingOrder.author_id == current_user.id)
-                 .order_by(ListingOrder.created_at.desc(), ListingOrder.ref.desc()).limit(12))
-        recent = [snapshot(order) for order in db.session.scalars(query)]
-    return dict(plans=[dict(code=k, **plan) for k, plan in PLANS.items()], available=enabled(),
+    if not current_user.is_authenticated:
+        return None
+    query = (select(ListingOrder).where(ListingOrder.author_id == current_user.id)
+             .order_by(ListingOrder.created_at.desc(), ListingOrder.ref.desc()).limit(12))
+    recent = [snapshot(order) for order in db.session.scalars(query)]
+    # The installed 1.4.0 app expects a list. It has one item and no upsell.
+    compatibility = [dict(code=POSTING_KIND, name='Local job', price=POSTING_PRICE, summary=POSTING_SUMMARY)]
+    return dict(price=POSTING_PRICE, plans=compatibility, available=enabled(),
                 test=key_id().startswith('rzp_test_'), recent=recent)
 
 
-def save_draft(key, fields, plan):
+def save_draft(key, fields):
     # Previously free listings may have already used this form token.
     if db.session.scalar(select(Job.id).outerjoin(Job.listing_order).where(
             Job.submission_key == key, ListingOrder.ref.is_(None))):
         return None
     order = ListingOrder(ref=secrets.token_hex(16), author_id=current_user.id,
-                         submission_key=key, fields=fields, plan=plan,
-                         amount=PLANS[plan]['price'] * 100, created_at=now())
+                         submission_key=key, fields=fields, plan=POSTING_KIND,
+                         amount=POSTING_AMOUNT, created_at=now())
     db.session.add(order)
     try:
         db.session.commit()
@@ -118,7 +119,7 @@ def save_draft(key, fields, plan):
         order = db.session.scalar(select(ListingOrder).where(ListingOrder.submission_key == key))
         if not order:
             raise
-        if order.fields != fields or order.plan != plan or order.author_id != current_user.id:
+        if order.fields != fields or order.plan != POSTING_KIND or order.amount != POSTING_AMOUNT or order.author_id != current_user.id:
             return None
     return order
 
@@ -135,7 +136,7 @@ def checkout(ref):
     if not order:
         abort(404)
     return render_template('posting_checkout.html', posting=snapshot(order), fields=order.fields,
-                           summary=PLANS[order.plan]['summary'])
+                           summary=POSTING_SUMMARY)
 
 
 def gateway(path, body=None):
@@ -188,7 +189,7 @@ def start(order):
         if not saved.rowcount:
             raise GatewayUnavailable
     options = dict(key=key_id(), amount=order.amount, currency='INR', order_id=order.order_id,
-                   name='JK Stream', description=PLANS[order.plan]['name'] + ' local job listing',
+                   name='JK Stream', description='One local job listing',
                    theme={'color': '#086747'})
     return jsonify(**snapshot(order), gateway=options)
 
@@ -217,7 +218,7 @@ def verify(order):
 def matches(order, payment):
     return (isinstance(payment, dict) and PAYMENT_ID.fullmatch(str(payment.get('id')))
             and payment.get('order_id') == order.order_id and payment.get('currency') == 'INR'
-            and payment.get('amount') == order.amount and payment.get('amount_refunded', 0) == 0)
+            and payment.get('amount') == order.amount == POSTING_AMOUNT and payment.get('amount_refunded', 0) == 0)
 
 
 def captured(payment):
@@ -249,7 +250,7 @@ def check(order):
 
 def publish(order, payment_id):
     # Claim and create the public listing in one transaction, including when a webhook
-    # races a mobile receipt. A duplicate notification never restarts the featured week.
+    # races a mobile receipt. Repeated notifications cannot create another listing.
     ref = order.ref
     stamp = now()
     claimed = db.session.execute(update(ListingOrder).where(
@@ -260,8 +261,6 @@ def publish(order, payment_id):
         db.session.add(job)
         db.session.flush()
         order.job_id = job.id
-        if order.plan == 'featured':
-            order.featured_until = stamp + FEATURED_SECONDS
     db.session.commit()
 
 

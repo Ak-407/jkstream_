@@ -218,9 +218,3 @@ dialog::backdrop { background: #082f2366; backdrop-filter: blur(3px); }
   .app-notice { animation: app-arrive .18s ease-out; }
   @keyframes app-arrive { from { opacity: 0; transform: translateY(10px); } }
 }
-
-/* Sponsored local jobs */
-.featured-label, .tag.featured-label {
-  display:inline-flex; align-items:center; padding:5px 10px; border-radius:999px;
-  background:#fff0c9; color:#774709; font-size:.78rem; font-weight:760;
-}

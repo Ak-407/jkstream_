@@ -155,13 +155,13 @@
   </div>
   <div id="panel-news">
     <div id="updates" class="news-header"><h2>News &amp; updates</h2><a href="#sportsSection">Browse by district {{ icon('arrow',17) }}</a></div>
+    {{ carousel('news2','news-container2','Trending in J&K','trendingSection') }}
+    {{ carousel('news','news-container','Recruitment & top stories','storiesSection') }}
+    {{ carousel('gknews','exam-bytes','Jobs & exam updates','examBytesSection') }}
     <div class="updates-grid">
       <section id="notifications" class="surface"><div class="section-heading"><h2>Job notifications</h2>{{ status('news4') }}</div>{{ slot('news4','jobNotify') }}</section>
       <section id="lifestyleSection" class="surface"><div class="section-heading"><h2>J&amp;K openings</h2>{{ status('news5') }}</div>{{ slot('news5','latestJK') }}</section>
     </div>
-    {{ carousel('news2','news-container2','Trending in J&K','trendingSection') }}
-    {{ carousel('news','news-container','Recruitment & top stories','storiesSection') }}
-    {{ carousel('gknews','exam-bytes','Jobs & exam updates','examBytesSection') }}
     <section class="feed-section" id="techSection"><div class="section-heading"><h2>Government recruitment</h2>{{ status('news3') }}</div>{{ slot('news3','govtJobsTable','surface') }}</section>
     <section class="feed-section" id="sportsSection">
       <div class="section-heading"><h2>Jobs by district</h2></div>

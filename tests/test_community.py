@@ -92,7 +92,7 @@ class CommunityFlows(CommunityFixture, unittest.TestCase):
         self.assertEqual(account['username'], ACCOUNT['username'])
         self.assertNotIn('password', account)
         self.assertEqual(state()['username'], ACCOUNT['username'])
-        data = {**OPENING, 'plan':'standard', 'region': 'Jammu & Kashmir', 'csrf_token': account['csrf_token'],
+        data = {**OPENING, 'region': 'Jammu & Kashmir', 'csrf_token': account['csrf_token'],
                 'submission_id': account['submission_id']}
         self.assertEqual(post('jobs', **dict(data, csrf_token='wrong')).status_code, 400)
         result = post('jobs', **data)
@@ -155,7 +155,7 @@ class CommunityFlows(CommunityFixture, unittest.TestCase):
     def test_local_listing_summaries_and_detail_link(self):
         self.signup()
         form = inputs(self.client.get('/jobform'))
-        data = {**form, **OPENING, 'plan':'featured', 'region': 'Jammu & Kashmir'}
+        data = {**form, **OPENING, 'region': 'Jammu & Kashmir'}
         self.assertEqual(self.client.post('/postjob', data={**data, 'region': 'Invalid'}).status_code, 400)
         result = self.client.post('/postjob', data=data)
         self.assertEqual(result.status_code, 303)
