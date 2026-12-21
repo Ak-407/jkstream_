@@ -49,9 +49,9 @@ const feeds = [
   'jkpsc',
 ];
 const updates = {
+  news: 'News',
   jkssb: 'JKSSB',
   jkpsc: 'JKPSC',
-  news: 'News',
   regional: 'Latest J&K',
   trending: 'Trending',
   new: 'New updates',
@@ -214,11 +214,6 @@ function Card({ item: x, saved, toggle, showLink }) {
           />
         </View>
         <Pressable style={s.flex} onPress={() => showLink(x.url)}>
-          {x.featuredUntil * 1000 > Date.now() && (
-            <Text style={{ color: '#865108', fontWeight: '800' }}>
-              ★ Featured
-            </Text>
-          )}
           <Text style={s.title}>{x.title}</Text>
           <Text style={s.small}>{x.org}</Text>
         </Pressable>
@@ -689,9 +684,10 @@ function Main() {
     else Alert.alert('Could not save bookmark');
   }
   function change(t) {
+    if (t === 'Updates') return openScreen('news');
     if (tab === t) return;
     setTab(t);
-    setCategory(t === 'Updates' ? 'jkssb' : 'All jobs');
+    setCategory('All jobs');
     setQuery('');
   }
   const rows = filter(tab === 'Saved' ? saved : getRows(data, category), query);

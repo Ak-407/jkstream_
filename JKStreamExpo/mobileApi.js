@@ -1,5 +1,6 @@
 const { origin } = require('./model');
 const base = '/api/mobile';
+const postingPrice = 99;
 
 async function call(path, body, method = body ? 'POST' : 'GET') {
   const controller = new AbortController();
@@ -84,8 +85,19 @@ function payment(state, ref, action, receipt = {}) {
 }
 // Only a server-confirmed listing can reach the success screen.
 async function checkout(state, draft, open) {
+  if (!state.username || draft.price !== postingPrice)
+    throw Error(
+      'Sign in and reopen the listing to confirm the ₹99 posting fee.',
+    );
   const start = await payment(state, draft.ref, 'start');
   if (!start.gateway || start.state === 'published') return start;
+  if (
+    start.gateway.currency !== 'INR' ||
+    start.gateway.amount !== postingPrice * 100
+  )
+    throw Error(
+      'Checkout stopped because the amount does not match the ₹99 posting fee.',
+    );
   let receipt;
   try {
     receipt = await open(start.gateway);
@@ -225,6 +237,7 @@ function isNotice(url) {
   );
 }
 module.exports = {
+  postingPrice,
   isNotice,
   session,
   account,

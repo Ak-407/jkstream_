@@ -15,9 +15,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { isRunningInExpoGo } from 'expo';
 import * as Picker from 'expo-document-picker';
 import { WebView } from 'react-native-webview';
 const api = require('./mobileApi');
+// Expo Go has no native Razorpay bridge. Never start a payment order there.
+const expoGo = isRunningInExpoGo();
 
 const green = '#086747',
   muted = '#536c61',
@@ -163,7 +166,7 @@ function Account({ state, setState, onAccount, posting }) {
         {logout
           ? 'Signed in to JK Stream'
           : posting
-            ? 'Sign in to publish your job opening.'
+            ? 'Sign in to post a local job. You can review it before you pay.'
             : 'Use your existing JK Stream account.'}
       </Text>
       {!logout && (
@@ -256,9 +259,6 @@ function Choice({ options, value, select, title }) {
 function Values({ values }) {
   return (
     <View style={s.panel}>
-      {values.featured_until * 1000 > Date.now() && (
-        <Text style={{ color: '#865108', fontWeight: '800' }}>★ Featured</Text>
-      )}
       {fields.map(([key, label]) =>
         values[key] ? (
           <View key={key}>
@@ -272,59 +272,22 @@ function Values({ values }) {
     </View>
   );
 }
-function Plans({ posting, selected, select }) {
-  if (!posting) return null;
+function PostingFee({ available, test }) {
   return (
-    <View style={{ gap: 10 }}>
-      <Text style={s.label}>One payment per job</Text>
-      {posting.plans.map((plan) => {
-        const active = plan.code === selected;
-        return (
-          <Pressable
-            key={plan.code}
-            disabled={!select}
-            accessibilityRole={select ? 'radio' : undefined}
-            accessibilityState={select ? { checked: active } : undefined}
-            onPress={() => select(plan.code)}
-            style={[
-              s.panel,
-              {
-                padding: 14,
-                gap: 6,
-                borderColor: active ? green : line,
-                backgroundColor: active ? mint : 'white',
-              },
-            ]}
-          >
-            <View
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
-            >
-              {!!select && (
-                <Ionicons
-                  name={active ? 'radio-button-on' : 'radio-button-off'}
-                  size={20}
-                  color={green}
-                />
-              )}
-              <Text style={[s.label, { flex: 1 }]}>
-                {plan.code === 'featured' ? '★ ' : ''}
-                {plan.name}
-              </Text>
-              <Text style={{ color: green, fontWeight: '800', fontSize: 19 }}>
-                ₹{plan.price}
-              </Text>
-            </View>
-            <Text style={s.note}>{plan.summary}</Text>
-          </Pressable>
-        );
-      })}
+    <View style={[s.panel, { backgroundColor: mint, gap: 8 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Ionicons name="briefcase-outline" color={green} size={22} />
+        <Text style={[s.label, { flex: 1 }]}>One local job</Text>
+        <Text style={[s.title, { color: green }]}>₹{api.postingPrice}</Text>
+      </View>
       <Text style={s.note}>
-        {!posting.available
-          ? 'Checkout is temporarily closed. You can save a private draft.'
-          : posting.test
-            ? 'Test mode · No real charge.'
-            : 'Razorpay checkout · No recurring fees.'}{' '}
-        Applying is free.
+        {expoGo
+          ? 'Save a private draft here. Use the website or a native build for checkout.'
+          : !available
+            ? 'Checkout is temporarily closed. Save a private draft and return later.'
+            : test
+              ? 'Test checkout. No real money will be charged.'
+              : 'Pay once to publish. Your job stays private until payment is confirmed.'}
       </Text>
     </View>
   );
@@ -333,7 +296,6 @@ function Post({ state, setState, finished, goTop, onAccount }) {
   const [form, change] = useState({
       region: 'Jammu & Kashmir',
       job_type: 'Full-time',
-      plan: 'standard',
     }),
     [step, next] = useState(0),
     [draft, save] = useState(null),
@@ -341,7 +303,7 @@ function Post({ state, setState, finished, goTop, onAccount }) {
     [error, fail] = useState('');
   const visible = step === 0 ? fields.slice(0, 6) : fields.slice(6);
   const posting = state.posting;
-  if (!posting)
+  if (posting?.price !== api.postingPrice)
     return (
       <Text style={s.note}>
         Posting is temporarily unavailable. Reopen this screen to refresh.
@@ -379,6 +341,8 @@ function Post({ state, setState, finished, goTop, onAccount }) {
         move(0);
         return;
       }
+      if (expoGo && action !== 'check')
+        return fail('Open this draft in a native JK Stream build to pay.');
       const result =
         action === 'check'
           ? await api.payment(state, draft.ref, 'check')
@@ -411,17 +375,17 @@ function Post({ state, setState, finished, goTop, onAccount }) {
           <Text style={s.label}>Private draft saved</Text>
           <Text style={s.title}>{draft.title}</Text>
           <Text style={s.note}>{draft.location}</Text>
-          <Text style={s.label}>
-            {draft.name} · ₹{draft.price} total
-          </Text>
+          <Text style={s.label}>Posting fee · ₹{draft.price}</Text>
           <Text style={s.note}>
-            {draft.available
-              ? 'Your job goes live automatically after Razorpay confirms payment.'
-              : 'Checkout is temporarily closed. Return to Post a local job later to finish.'}
+            {expoGo
+              ? 'Your draft is saved to your JK Stream account. When checkout opens, return to your draft on the website or in a native build.'
+              : draft.available
+                ? 'Your job goes live automatically after Razorpay confirms payment.'
+                : 'Checkout is temporarily closed. Return to Post a local job later to finish.'}
           </Text>
         </View>
         <ErrorText value={error} />
-        {draft.available && (
+        {!expoGo && draft.available && (
           <Button disabled={busy} press={() => advance('pay')}>
             {busy
               ? 'Please wait…'
@@ -454,7 +418,7 @@ function Post({ state, setState, finished, goTop, onAccount }) {
             >
               <Text style={s.label}>{item.title} ›</Text>
               <Text style={s.note}>
-                {item.location} · {item.name} ·{' '}
+                {item.location} ·{' '}
                 {item.state === 'published' ? 'Published' : 'Resume draft'}
               </Text>
             </Pressable>
@@ -469,21 +433,13 @@ function Post({ state, setState, finished, goTop, onAccount }) {
       </Text>
       {step === 0 && (
         <Text style={s.note}>
-          {posting.plans.map((p) => p.name + ' ₹' + p.price).join('   ·   ')}{' '}
-          per job.{' '}
-          {posting.available
-            ? 'Choose at review.'
-            : 'You can save a draft while checkout is closed.'}
+          ₹{api.postingPrice} per job. Review your listing before paying.
         </Text>
       )}
       {step === 2 ? (
         <>
           <Values values={form} />
-          <Plans
-            posting={posting}
-            selected={form.plan}
-            select={(plan) => change((old) => ({ ...old, plan }))}
-          />
+          <PostingFee available={posting.available} test={posting.test} />
         </>
       ) : (
         <View style={s.panel}>
@@ -514,8 +470,8 @@ function Post({ state, setState, finished, goTop, onAccount }) {
         {busy
           ? 'Saving…'
           : step === 2
-            ? posting.available
-              ? 'Continue to payment'
+            ? !expoGo && posting.available
+              ? 'Continue to ₹99 payment'
               : 'Save private draft'
             : 'Continue'}
       </Button>
@@ -929,15 +885,12 @@ function Page({ route, onAccount, onPosted, onDistrict }) {
     );
   else if (name === 'account' || !state.username)
     body = (
-      <>
-        {name === 'post' && <Plans posting={state.posting} />}
-        <Account
-          state={state}
-          setState={setState}
-          onAccount={onAccount}
-          posting={name === 'post'}
-        />
-      </>
+      <Account
+        state={state}
+        setState={setState}
+        onAccount={onAccount}
+        posting={name === 'post'}
+      />
     );
   else
     body = (

@@ -91,10 +91,13 @@ test('unauthorized posting preserves the API status and uses a submission ID', a
   assert.equal(calls[0].body.get('submission_id'), 'id');
 });
 test('posting passes the signed checkout receipt to JK Stream and ignores client claims', async (t) => {
-  const state = { csrf_token: 'token' },
-    draft = { ref: 'draft123' };
+  const state = { csrf_token: 'token', username: 'employer' },
+    draft = { ref: 'draft123', price: 99 };
   const calls = server(t, [
-    [200, { gateway: { order_id: 'order_abc', amount: 19900 } }],
+    [
+      200,
+      { gateway: { order_id: 'order_abc', amount: 9900, currency: 'INR' } },
+    ],
     [200, { state: 'pending' }],
   ]);
   const result = await api.checkout(state, draft, async ({ order_id }) => ({
@@ -113,7 +116,7 @@ test('posting passes the signed checkout receipt to JK Stream and ignores client
 test('cancelled checkout checks for delayed capture and a paid order never opens twice', async (t) => {
   const paid = { state: 'published', id: 16 };
   const calls = server(t, [
-    [200, { gateway: {} }],
+    [200, { gateway: { amount: 9900, currency: 'INR' } }],
     [200, paid],
     [200, paid],
   ]);
@@ -124,9 +127,40 @@ test('cancelled checkout checks for delayed capture and a paid order never opens
   };
   for (let i = 0; i < 2; i++)
     assert.deepEqual(
-      await api.checkout({ csrf_token: 'test' }, { ref: 'abc' }, open),
+      await api.checkout(
+        { csrf_token: 'test', username: 'employer' },
+        { ref: 'abc', price: 99 },
+        open,
+      ),
       paid,
     );
   assert.ok(calls[1].url.endsWith('/check'));
   assert.equal(attempts, 1);
+});
+
+test('only a signed-in employer can start a ₹99 checkout and an incorrect gateway amount never opens', async (t) => {
+  const calls = server(t, [
+    [200, { gateway: { currency: 'INR', amount: 100 } }],
+  ]);
+  const open = () => assert.fail('wrong amount reached the payment screen');
+  const draft = { ref: 'abc', price: 99 };
+  await assert.rejects(api.checkout({}, draft, open), /Sign in/);
+  assert.equal(calls.length, 0);
+  await assert.rejects(
+    api.checkout({ username: 'employer', csrf_token: 'token' }, draft, open),
+    /does not match/,
+  );
+  assert.equal(calls.length, 1);
+});
+test('a job draft has no client price or plan selection and does not initiate payment', async (t) => {
+  const calls = server(t, [[202, { state: 'draft', price: 99 }]]);
+  const draft = await api.publish(
+    { submission_id: 'id', csrf_token: 'token' },
+    { title: 'Staff Nurse' },
+  );
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].url.endsWith('/api/mobile/jobs'));
+  for (const k of ['amount', 'price', 'plan'])
+    assert.equal(calls[0].body.has(k), false);
+  assert.equal(draft.price, 99);
 });
