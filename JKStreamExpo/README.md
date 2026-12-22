@@ -1,4 +1,4 @@
-# JK Stream 1.4.1 for Expo Go
+# JK Stream 1.5.0 for Expo Go
 
 ## Run on Android or iPhone
 
@@ -14,6 +14,12 @@ npm start
 
 If your network blocks local connections, stop the server with Ctrl+C and run `npx expo start --go --tunnel` instead. The CLI may prompt you to install its tunnel helper.
 
+## Preview tab
+
+Select **Preview** in the bottom bar. Use **My picks** to choose features and share the list. Only your choices are saved on this device. Sample jobs, profiles, CVs and application changes stay within this preview until it reloads. No real applications, charges or notifications are sent. Use a sample PDF for testing.
+
+Try **Explore → Apply in 1 tap → View as employer → Shortlist** and check **Tracker**. **Admin** lets you try optional sponsored placements. The demo runs locally after the app loads. Official study resources need internet.
+
 ## What to try
 
 - **Jobs** lets you search by district and save listings.
@@ -22,7 +28,7 @@ If your network blocks local connections, stop the server with Ctrl+C and run `n
 - **More** includes mock tests, résumé analysis, news and Post a local job.
 - **Post a local job** asks you to sign in first. Fill in one job and review the ₹99 one-time publication fee. Drafts, sign-in, browsing and applications are free.
 
-This copy connects to the real JK Stream service at https://jkstream.vercel.app. Accounts and drafts are saved on that service. Use sample data for testing. Files you select for analysis are sent to the service.
+Outside the Preview tab, this copy connects to the real JK Stream service at https://jkstream.vercel.app. Accounts and drafts are saved on that service. Use sample data for testing. Files you select for analysis are sent to the service.
 
 Expo Go cannot start a Razorpay payment. To test native payments, use a dedicated app build with a properly configured server. A saved draft never publishes without server payment confirmation. Keep merchant keys on the server.
 

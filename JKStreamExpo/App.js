@@ -20,6 +20,7 @@ import {
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { File, Paths } from 'expo-file-system';
+import { WebView } from 'react-native-webview';
 import { Screen } from './screens';
 const api = require('./mobileApi');
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -37,6 +38,7 @@ const tabs = {
   Saved: 'bookmark',
   Chat: 'chatbubbles',
   More: 'grid',
+  Preview: 'layers',
 };
 const feeds = [
   'news',
@@ -578,6 +580,140 @@ function More({ openScreen, username }) {
     </ScrollView>
   );
 }
+// Keep the same local document mounted across tab switches. Only feature IDs persist.
+function CareerPreview({ visible, showLink }) {
+  const [pdf, setPdf] = useState(null);
+  const [source, setSource] = useState(null);
+  const [failed, setFailed] = useState(false);
+  function loadPreview() {
+    const saved = read('preview-picks-v1', []);
+    const picks = Array.isArray(saved)
+      ? saved.filter(Number.isSafeInteger)
+      : [];
+    setFailed(false);
+    setSource({
+      html: require('./preview.generated').replace(
+        '@@PICKS@@',
+        JSON.stringify(picks),
+      ),
+    });
+  }
+  useEffect(() => {
+    if (visible && !source) loadPreview();
+  }, [visible, source]);
+  function message(event) {
+    try {
+      const { action, data } = JSON.parse(event.nativeEvent.data);
+      if (
+        action === 'save' &&
+        Array.isArray(data) &&
+        data.length <= 100 &&
+        data.every(Number.isSafeInteger)
+      ) {
+        if (!write('preview-picks-v1', data))
+          Alert.alert(
+            'Could not save picks',
+            'Share your list before closing the app.',
+          );
+      } else if (
+        action === 'share' &&
+        typeof data === 'string' &&
+        data.length < 4096
+      ) {
+        Share.share({ message: data }).catch(() =>
+          Alert.alert('Could not open sharing'),
+        );
+      } else if (
+        action === 'link' &&
+        api.publicUrl(data) &&
+        [
+          'www.jkssb.nic.in',
+          'jkpsc.nic.in',
+          'gate2026.iitg.ac.in',
+          'scholarships.gov.in',
+          'internship.aicte-india.org',
+          'www.pib.gov.in',
+          'www.isro.gov.in',
+          'www.icc-cricket.com',
+        ].includes(new URL(data).hostname)
+      ) {
+        showLink(data);
+      } else if (
+        action === 'pdf' &&
+        typeof data === 'string' &&
+        data.length < 7000000 &&
+        /^JVBERi[A-Za-z0-9+/]*={0,2}$/.test(data)
+      ) {
+        setPdf({
+          html: require('./reader.generated').replace('@@DOCUMENT@@', data),
+        });
+      }
+    } catch {
+      Alert.alert('Unable to complete this preview action.');
+    }
+  }
+  if (!source) return null;
+  return (
+    <View
+      style={visible ? s.flex : { display: 'none' }}
+      accessibilityElementsHidden={!visible}
+      importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
+    >
+      {failed ? (
+        <Pressable
+          onPress={loadPreview}
+          style={s.square}
+          accessibilityLabel="Reload preview"
+        >
+          <Icon name="refresh-outline" />
+        </Pressable>
+      ) : (
+        <WebView
+          source={source}
+          originWhitelist={['*']}
+          onMessage={message}
+          onShouldStartLoadWithRequest={(request) =>
+            request.url === 'about:blank'
+          }
+          onError={() => setFailed(true)}
+          onRenderProcessGone={() => setFailed(true)}
+          onContentProcessDidTerminate={() => setFailed(true)}
+          allowFileAccess={false}
+          javaScriptCanOpenWindowsAutomatically={false}
+          setSupportMultipleWindows={false}
+          style={{ backgroundColor: '#f6f9f6' }}
+        />
+      )}
+      {pdf && (
+        <Modal
+          visible
+          onRequestClose={() => setPdf(null)}
+          animationType="slide"
+        >
+          <SafeAreaView style={s.screen}>
+            <Pressable
+              onPress={() => setPdf(null)}
+              style={[s.row, s.chatHead]}
+              accessibilityLabel="Close sample CV"
+            >
+              <Icon name="chevron-back" />
+              <Text style={s.bold}>Sample CV</Text>
+            </Pressable>
+            <WebView
+              originWhitelist={['*']}
+              source={pdf}
+              onShouldStartLoadWithRequest={(request) =>
+                request.url === 'about:blank'
+              }
+              allowFileAccess={false}
+            />
+          </SafeAreaView>
+        </Modal>
+      )}
+    </View>
+  );
+}
+
 function Main() {
   const [messages, setMessages] = useState([]);
   const [pending, setPending] = useState('');
@@ -778,7 +914,8 @@ function Main() {
         </Pressable>
       </View>
       <View style={s.flex}>
-        {tab === 'Chat' ? (
+        <CareerPreview visible={tab === 'Preview'} showLink={showLink} />
+        {tab === 'Preview' ? null : tab === 'Chat' ? (
           <Chat
             showLink={showLink}
             messages={messages}
@@ -937,6 +1074,8 @@ function Main() {
               color={k === tab ? green : muted}
             />
             <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
               style={{
                 fontSize: 11,
                 fontWeight: '700',
