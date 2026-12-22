@@ -153,8 +153,15 @@ dialog::backdrop { background: #082f2366; backdrop-filter: blur(3px); }
   .brand { font-size: 1.46rem; gap: 7px; }
   .brand img { width: 57px; }
 }
-@media (min-width: 1060px) and (max-width: 1130px) {
-  .page-chatmodelshow .primary-nav > a:not(:last-child) .icon,.page-chatmodelshow .job-menu summary .icon:first-child { display: none; }
+/* Fit the Preview link without changing the mobile menu breakpoint. */
+@media (min-width: 1060px) {
+  .header-inner { width: min(1260px, 95%); gap: 10px; }
+  .primary-nav { gap: 3px; }
+  .primary-nav > a,.job-menu summary { padding-inline: 8px; }
+  .header-actions { gap: 12px; }
+}
+@media (min-width: 1060px) and (max-width: 1180px) {
+  .primary-nav > a:not(:last-child) .icon,.job-menu summary .icon:first-child { display: none; }
 }
 @media (max-width: 1059px) {
   :root { --header: 74px; }

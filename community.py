@@ -109,6 +109,7 @@ def init_community(app):
                                     'current_user': current_user,
                                     'csrf_token': csrf_token, 'return_to': destination(),
                                     'job_types': JOB_TYPES, 'regions': REGIONS, 'local_districts': DISTRICTS})
+    app.add_url_rule('/preview', 'career_preview', lambda: render_template('preview.html'))
     app.add_url_rule('/register', 'register', register, methods=['GET', 'POST'])
     app.add_url_rule('/login', 'login', login, methods=['GET', 'POST'])
     app.add_url_rule('/logout', 'logout', logout, methods=['GET', 'POST'])
