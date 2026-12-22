@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 24
     env:
-      RUN: '50833675498'
+      RUN: '50959931010'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,7 +46,7 @@ jobs:
         with:
           name: JKStream-Expo
           github-token: ${{ github.token }}
-          run-id: 50721186423
+          run-id: 50833675498
           path: old
       - name: Wait for update
         env:
@@ -70,14 +70,16 @@ jobs:
       - name: Verify upgrade, account screen and in-app navigation
         run: |
           adb install -r new/JKStream-Expo.apk
-          adb shell dumpsys package in.jkstream.expoapp | grep 'versionName=1.4.1'
+          adb shell dumpsys package in.jkstream.expoapp | grep 'versionName=1.5.0'
           adb shell svc power stayon true
           adb shell input keyevent 224
           adb shell wm dismiss-keyguard
           adb shell dumpsys package in.jkstream.expoapp | grep primaryCpuAbi
           adb logcat -c
           adb shell am start -W -n in.jkstream.expoapp/.MainActivity
-          python3 -u qa/resume_check.py
+          python3 -u qa/android_smoke.py --preview-only
+      - name: Check sample resume as before
+        run: python3 -u qa/resume_check.py
       - name: Check News default, sign-in before posting, chat and practice
         if: success() || failure()
         run: |

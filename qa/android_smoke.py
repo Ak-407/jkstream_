@@ -1,5 +1,6 @@
 """Check public screens without entering credentials or posting real jobs."""
 import re
+import sys
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -45,6 +46,30 @@ def find(label, tap=False, timeout=32, scroll=False):
 def back():
     shell('input','keyevent','4')
     time.sleep(1)
+
+if '--preview-only' in sys.argv:
+    find('Preview',True,65)
+    find('Career preview',timeout=42)
+    snapshot('preview')
+    find('My picks',True)
+    find('Smart job matching')
+    find('Select all',True)
+    find('19 of 19 selected')
+    snapshot('preview-picks')
+    find('Tracker',True)
+    find('Application tracker')
+    snapshot('preview-tracker')
+    find('Jobs',True)
+    find('Preview',True)
+    find('Application tracker')
+    find('My picks',True)
+    find('19 of 19 selected')
+    find('Clear picks',True)
+    find('0 of 19 selected')
+    find('Updates',True)
+    find('News & resources')
+    print('PASS: in-app preview, picks, tracker, tab switching and News first')
+    sys.exit(0)
 
 find('Account',True,60)
 find('Email or username')
